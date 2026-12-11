@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>收藏整理 · 饭饭卢浮宫</title>
+<!-- The collection's arranging page. Served only by the local serve.py (http://localhost:<port>/admin), which saves
+     what is done here into collection.json; it is not part of the built site. -->
+<style>
+  :root { --paper:#0b0c11; --panel:#12131a; --ink:#ebe6de; --muted:#8e8c96; --line:#ffffff17; --accent:#d7c4a3; --warn:#e58b6b; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 -apple-system, "PingFang SC", "Songti SC", sans-serif; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  header { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; padding:14px 24px; border-bottom:1px solid var(--line); background:#0b0c11ee; backdrop-filter:blur(10px); }
+  header h1 { margin:0 auto 0 0; font-size:15px; font-weight:500; letter-spacing:.12em; }
+  header h1 small { margin-left:10px; font-size:12px; font-weight:400; letter-spacing:.06em; color:var(--muted); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:99px; overflow:hidden; }
+  .seg button { padding:6px 13px; border:0; background:none; color:var(--muted); font-size:13px; }
+  .seg button[aria-pressed="true"] { background:var(--accent); color:#17130e; }
+  .status { min-width:7em; font-size:12px; color:var(--muted); }
+  .status.is-dirty { color:var(--accent); }
+  .status.is-error { color:var(--warn); }
+  .btn { padding:7px 16px; border:1px solid var(--line); border-radius:99px; background:none; font-size:13px; text-decoration:none; color:var(--ink); }
+  .btn:hover { border-color:#ffffff40; }
+  .btn.primary { border-color:var(--accent); background:var(--accent); color:#17130e; }
+  .btn.primary:disabled { opacity:.35; cursor:default; }
+  main { display:grid; grid-template-columns:minmax(0, 1fr) 340px; align-items:start; min-height:calc(100vh - 60px); }
+  .stage { padding:28px 24px 80px; overflow:auto; }
+  .hint { margin:0 auto 16px; font-size:12px; letter-spacing:.06em; color:var(--muted); }
+  .grid { position:relative; margin:0 auto; }
+  .grid .cut { position:absolute; left:-10px; right:-10px; height:0; border-top:1px dashed var(--accent); pointer-events:none; z-index:3; }
+  .grid .cut span { position:absolute; right:10px; top:4px; padding:2px 8px; border-radius:99px; background:#000c; font-size:11px; color:var(--accent); }
+  .tile { position:absolute; min-width:0; overflow:hidden; border-radius:2px; background:#1a1b23; cursor:grab; user-select:none; outline:1px solid transparent; outline-offset:2px; transition:outline-color .2s, opacity .2s; }
+  .tile img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  .tile .cap { position:absolute; left:0; right:0; bottom:0; display:flex; align-items:center; gap:6px; padding:18px 8px 6px; background:linear-gradient(transparent, #000c); font-size:12px; pointer-events:none; }
+  .tile .cap b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+  .tile .no { position:absolute; left:6px; top:6px; min-width:22px; padding:1px 6px; border-radius:99px; background:#000a; font-size:11px; text-align:center; color:var(--muted); }
+  .tile .sizes { position:absolute; right:6px; top:6px; display:flex; gap:3px; opacity:0; transition:opacity .2s; }
+  .tile:hover .sizes, .tile.is-on .sizes { opacity:1; }
+  .tile .sizes button { width:24px; height:24px; padding:0; border:0; border-radius:50%; background:#000b; font-size:11px; color:var(--muted); }
+  .tile .sizes button[aria-pressed="true"] { background:var(--accent); color:#17130e; }
+  .tile.is-on { outline-color:var(--accent); }
+  .tile.is-dragging { opacity:.3; }
+  .tile.drop-before { box-shadow:inset 4px 0 0 var(--accent); }
+  .tile.drop-after { box-shadow:inset -4px 0 0 var(--accent); }
+  .tile.is-featured .no { color:var(--accent); }
+  aside { position:sticky; top:61px; max-height:calc(100vh - 61px); overflow:auto; padding:24px 22px 60px; border-left:1px solid var(--line); background:var(--panel); }
+  aside h2 { margin:0 0 4px; font-size:17px; font-weight:500; }
+  aside .where { margin:0 0 18px; font-size:12px; color:var(--muted); }
+  aside label, aside .row { display:grid; gap:6px; margin:0 0 16px; font-size:12px; color:var(--muted); }
+  aside input[type=text], aside textarea, aside select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#0b0c11; font-size:14px; color:var(--ink); }
+  aside textarea { min-height:64px; resize:vertical; }
+  .photos { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .photo { position:relative; aspect-ratio:3 / 4; overflow:hidden; border-radius:4px; background:#1a1b23; }
+  .photo img { width:100%; height:100%; object-fit:cover; }
+  .photo .tools { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:4px; padding:4px; background:#000b; }
+  .photo .tools button, .photo .tools label { display:block; margin:0; padding:2px 6px; border:0; border-radius:4px; background:none; font-size:11px; color:var(--ink); cursor:pointer; }
+  .photo .tools button:hover, .photo .tools label:hover { background:#ffffff1a; }
+  .photo:first-child:after { content:'封面'; position:absolute; left:4px; top:4px; padding:0 5px; border-radius:3px; background:var(--accent); font-size:10px; color:#17130e; }
+  .add { display:grid; place-items:center; aspect-ratio:3 / 4; border:1px dashed var(--line); border-radius:4px; font-size:12px; color:var(--muted); cursor:pointer; }
+  .add:hover { color:var(--ink); border-color:#ffffff40; }
+  input[type=file] { display:none; }
+  .moves { display:flex; flex-wrap:wrap; gap:6px; }
+  .moves .btn { padding:5px 12px; font-size:12px; }
+  .empty { margin-top:30vh; text-align:center; color:var(--muted); }
+  .busy { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:#000a; font-size:14px; letter-spacing:.1em; }
+  .busy.is-on { display:grid; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } aside { position:static; max-height:none; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>饭饭卢浮宫 · 收藏整理<small>拖动换顺序，点一下改大小和文字 · 照片按原本的比例排，不裁</small></h1>
+  <div class="seg" id="kinds" role="group" aria-label="只看"></div>
+  <div class="seg" id="widths" role="group" aria-label="预览宽度">
+    <button type="button" data-w="1240" aria-pressed="true">电脑</button><button type="button" data-w="760" aria-pressed="false">平板</button><button type="button" data-w="350" aria-pressed="false">手机</button>
+  </div>
+  <span class="status" id="status" aria-live="polite"></span>
+  <a class="btn" href="/admin/games">桌游整理</a>
+  <a class="btn" href="/home/collection" target="_blank" rel="noopener">看收藏页 ↗</a>
+  <button type="button" class="btn primary" id="save" disabled>保存</button>
+</header>
+<main>
+  <section class="stage">
+    <p class="hint" id="hint"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+  <aside id="panel"><p class="empty">点一张照片来编辑</p></aside>
+</main>
+<div class="busy" id="busy">正在处理照片…</div>
+<script type="module">
+import { layout, metrics, sizeOf } from '/gallery-pack.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const thumb = name => `/assets/louvre/${name.toLowerCase()}-s.jpg`;
+const SIZE_CN = { s: '小', m: '中', l: '大', xl: '特大' };
+const SIZES = ['s', 'm', 'l', 'xl'];
+const KIND = { figure: '手办', plush: '玩偶', thing: '小物件' };
+
+const tiles = new Map();
+let data, items, sizes, selected = -1, kind = 'all', width = 1240, dirty = false, dragFrom = -1;
+
+const setStatus = (text, cls = '') => { $('status').textContent = text; $('status').className = `status ${cls}`; };
+const touch = () => { dirty = true; $('save').disabled = false; setStatus('有改动未保存', 'is-dirty'); };
+
+async function load() {
+  data = await (await fetch('/collection.json', { cache: 'no-store' })).json();
+  items = data.collection.items;
+  sizes = data.photos || {};
+  const filters = [['all', '全部'], ...Object.entries(KIND)];
+  $('kinds').innerHTML = filters.map(([k, label]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${label}</button>`).join('');
+  render();
+}
+
+function renderGrid() {
+  const shown = items.map((item, i) => ({ item, i, ratio: (([w, h]) => w / h)(sizes[item.photos[0]] || [3, 4]) }))
+    .filter(p => kind === 'all' || p.item.kind === kind);
+  const { spots, height } = layout(shown, width);
+  // Where the 家居 page cuts the waterfall off (on a screen about 900 high) and shows 查看更多.
+  const cut = 1350, clips = height > cut * 1.15;
+  const grid = $('grid');
+  grid.style.cssText = `width:${width}px;height:${height}px`;
+  // Tiles are kept (one per piece) and only moved and updated, so the photos never flash while arranging.
+  const order = [];
+  let before = 0;
+  shown.forEach((p, k) => {
+    let tile = tiles.get(p.item);
+    if (!tile) {
+      tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.draggable = true;
+      tile.innerHTML = `<img alt=""><span class="no"></span><span class="sizes">${SIZES.map(s => `<button type="button" data-size="${s}" title="${SIZE_CN[s]}">${SIZE_CN[s].slice(-1)}</button>`).join('')}</span><span class="cap"></span>`;
+      tiles.set(p.item, tile);
+    }
+    const { x, y, w, h } = spots.get(p);
+    const size = sizeOf(p.item);
+    tile.dataset.i = p.i;
+    Object.assign(tile.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    tile.classList.toggle('is-on', p.i === selected);
+    const above = y + h * .5 < cut;
+    tile.classList.toggle('is-featured', clips && above);
+    if (above) before++;
+    const img = tile.querySelector('img'), want = thumb(p.item.photos[0]);
+    if (img.getAttribute('src') !== want) img.src = want;
+    tile.querySelector('.no').textContent = k + 1;
+    tile.querySelectorAll('[data-size]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === size)));
+    tile.querySelector('.cap').innerHTML = `<b>${esc(p.item.title)}</b>${p.item.side === 'right' ? '<span title="靠右">⇥</span>' : ''}${p.item.photos.length > 1 ? `<span>· ${p.item.photos.length} 张</span>` : ''}`;
+    order.push(tile);
+  });
+  if (clips) {
+    const line = document.createElement('div');
+    line.className = 'cut'; line.style.top = `${cut}px`;
+    line.innerHTML = '<span>家居页大约到这里，往下渐隐，点「查看更多」展开</span>';
+    order.push(line);
+  }
+  grid.replaceChildren(...order);
+  $('hint').innerHTML = `${shown.length} 件 · 瀑布流，每张按照片本来的比例，不裁不压${clips ? ` · 家居页先露出约 ${before} 件（编号金色）` : ''}`;
+  $('hint').style.width = `${width}px`;
+  fit();
+}
+// A narrow window shows the preview scaled down, at the true layout of the chosen width.
+const fit = () => { const room = $('grid').parentElement.clientWidth - 48; $('grid').style.zoom = $('hint').style.zoom = Math.min(1, room / width); };
+addEventListener('resize', fit);
+const render = () => { renderGrid(); renderPanel(); };
+
+function renderPanel() {
+  const item = items[selected];
+  if (!item) { $('panel').innerHTML = '<p class="empty">点一张照片来编辑</p>'; return; }
+  const size = sizeOf(item);
+  $('panel').innerHTML = `
+    <h2>${esc(item.title) || '（没有名字）'}</h2>
+    <p class="where">第 ${selected + 1} / ${items.length} 件</p>
+    <div class="row">照片（第一张是封面）
+      <div class="photos">
+        ${item.photos.map((name, k) => `<div class="photo"><img src="${thumb(name)}" alt="">
+          <div class="tools">
+            ${k ? `<button type="button" data-cover="${k}" title="设为封面">封面</button>` : ''}
+            <label>替换<input type="file" accept="image/*" data-replace="${k}"></label>
+            ${item.photos.length > 1 ? `<button type="button" data-remove="${k}" title="从这一件里拿掉">拿掉</button>` : ''}
+          </div></div>`).join('')}
+        <label class="add">＋ 加一张<input type="file" accept="image/*" data-add></label>
+      </div>
+    </div>
+    <div class="row">大小
+      <div class="seg" data-group="size">${SIZES.map(s => `<button type="button" data-size="${s}" aria-pressed="${s === size}">${SIZE_CN[s]}</button>`).join('')}</div>
+    </div>
+    <div class="row">从哪边开始放
+      <div class="seg" data-group="side"><button type="button" data-side="left" aria-pressed="${item.side !== 'right'}">靠左</button><button type="button" data-side="right" aria-pressed="${item.side === 'right'}">靠右</button></div>
+    </div>
+    <div class="row">位置
+      <div class="moves">
+        <button type="button" class="btn" data-move="first">移到最前</button>
+        <button type="button" class="btn" data-move="-1">往前一格</button>
+        <button type="button" class="btn" data-move="1">往后一格</button>
+        <button type="button" class="btn" data-move="last">移到最后</button>
+      </div>
+    </div>
+    <label>名字<input type="text" data-field="title" value="${esc(item.title)}"></label>
+    <label>出自<input type="text" data-field="from" value="${esc(item.from)}" placeholder="可以不填"></label>
+    <label>一句话<textarea data-field="note">${esc(item.note)}</textarea></label>
+    <label>种类<select data-field="kind">${Object.entries(KIND).map(([k, label]) => `<option value="${k}"${k === item.kind ? ' selected' : ''}>${label}</option>`).join('')}</select></label>`;
+}
+
+const setSize = (i, s) => { if (s === 's') delete items[i].size; else items[i].size = s; delete items[i].big; touch(); render(); };
+const moveTo = (from, to) => {
+  to = Math.max(0, Math.min(items.length - 1, to));
+  if (from === to) return;
+  const [item] = items.splice(from, 1);
+  items.splice(to, 0, item);
+  if (selected === from) selected = to;
+  else if (selected > from && selected <= to) selected--;
+  else if (selected < from && selected >= to) selected++;
+  touch(); render();
+};
+
+async function upload(file) {
+  $('busy').classList.add('is-on');
+  try {
+    const res = await fetch(`/admin/api/photo?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'X-Admin': '1' }, body: file });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || res.status);
+    sizes[out.name] = out.size;
+    (data.tones ||= {})[out.name] = out.tone;
+    return out.name;
+  } catch (error) {
+    setStatus(`照片没传上：${error.message}`, 'is-error');
+    return null;
+  } finally {
+    $('busy').classList.remove('is-on');
+  }
+}
+
+// ---- the grid ----
+$('grid').addEventListener('click', event => {
+  const tile = event.target.closest('.tile'); if (!tile) return;
+  const i = Number(tile.dataset.i);
+  const sizeButton = event.target.closest('[data-size]');
+  if (sizeButton) { selected = i; setSize(i, sizeButton.dataset.size); return; }
+  selected = i; render();
+});
+$('grid').addEventListener('dragstart', event => {
+  const tile = event.target.closest('.tile'); if (!tile) return;
+  dragFrom = Number(tile.dataset.i);
+  tile.classList.add('is-dragging');
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', String(dragFrom));
+});
+const clearDrop = () => document.querySelectorAll('.drop-before, .drop-after').forEach(t => t.classList.remove('drop-before', 'drop-after'));
+const dropSide = (tile, event) => { const box = tile.getBoundingClientRect(); return event.clientX < box.left + box.width / 2 ? 'before' : 'after'; };
+$('grid').addEventListener('dragover', event => {
+  if (dragFrom < 0) return;
+  event.preventDefault();
+  const tile = event.target.closest('.tile');
+  clearDrop();
+  if (tile && Number(tile.dataset.i) !== dragFrom) tile.classList.add(`drop-${dropSide(tile, event)}`);
+});
+$('grid').addEventListener('drop', event => {
+  event.preventDefault();
+  const tile = event.target.closest('.tile');
+  clearDrop();
+  if (dragFrom < 0) return;
+  if (!tile) { moveTo(dragFrom, items.length - 1); }
+  else {
+    const target = Number(tile.dataset.i);
+    if (target !== dragFrom) {
+      let to = target + (dropSide(tile, event) === 'after' ? 1 : 0);
+      if (dragFrom < to) to--;
+      moveTo(dragFrom, to);
+    }
+  }
+  dragFrom = -1;
+});
+$('grid').addEventListener('dragend', () => { dragFrom = -1; clearDrop(); document.querySelectorAll('.is-dragging').forEach(t => t.classList.remove('is-dragging')); });
+
+// ---- the panel ----
+$('panel').addEventListener('click', event => {
+  const item = items[selected]; if (!item) return;
+  const b = event.target.closest('button'); if (!b) return;
+  if (b.dataset.size) setSize(selected, b.dataset.size);
+  else if (b.dataset.side) { if (b.dataset.side === 'right') item.side = 'right'; else delete item.side; touch(); render(); }
+  else if (b.dataset.move) {
+    const m = b.dataset.move;
+    moveTo(selected, m === 'first' ? 0 : m === 'last' ? items.length - 1 : selected + Number(m));
+  } else if (b.dataset.cover) { const k = Number(b.dataset.cover); item.photos.unshift(...item.photos.splice(k, 1)); touch(); render(); }
+  else if (b.dataset.remove) { item.photos.splice(Number(b.dataset.remove), 1); touch(); render(); }
+});
+$('panel').addEventListener('input', event => {
+  const field = event.target.dataset.field; if (!field || !items[selected]) return;
+  items[selected][field] = event.target.value;
+  touch();
+  // Only the grid is drawn again, so typing (and the input method's composing) is never interrupted.
+  if (field === 'title') { renderGrid(); $('panel').querySelector('h2').textContent = event.target.value || '（没有名字）'; }
+  if (field === 'kind') renderGrid();
+});
+$('panel').addEventListener('change', async event => {
+  const input = event.target;
+  if (input.type !== 'file' || !input.files[0] || !items[selected]) return;
+  const i = selected;
+  const name = await upload(input.files[0]);
+  if (!name) return;
+  if ('add' in input.dataset) items[i].photos.push(name);
+  else items[i].photos[Number(input.dataset.replace)] = name;
+  touch(); render();
+});
+
+// ---- header ----
+$('kinds').addEventListener('click', event => {
+  const b = event.target.closest('[data-kind]'); if (!b) return;
+  kind = b.dataset.kind;
+  $('kinds').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
+$('widths').addEventListener('click', event => {
+  const b = event.target.closest('[data-w]'); if (!b) return;
+  width = Number(b.dataset.w);
+  $('widths').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
+$('save').addEventListener('click', async () => {
+  $('save').disabled = true;
+  setStatus('保存中…');
+  try {
+    const res = await fetch('/admin/api/collection', { method: 'POST', headers: { 'X-Admin': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(items) });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || res.status);
+    dirty = false;
+    setStatus(`已保存 · ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`);
+  } catch (error) {
+    $('save').disabled = false;
+    setStatus(`没保存上：${error.message}`, 'is-error');
+  }
+});
+addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 's') { event.preventDefault(); if (dirty) $('save').click(); }
+});
+
+load().catch(error => setStatus(`读不到 collection.json：${error.message}`, 'is-error'));
+</script>
+</body>
+</html>

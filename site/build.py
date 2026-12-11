@@ -7,12 +7,31 @@ import shutil
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'dist'
-OUT.mkdir(exist_ok=True)
-FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'content.json']
+# Start from empty, so a file taken out of the site is not left behind in the export (and then published).
+shutil.rmtree(OUT, ignore_errors=True)
+OUT.mkdir()
+# Kept for the local preview only, never published: the 影音 slide's clip, music and still are cut from a commercial
+# film. The export drops them, and the slide's links to them, so online it shows as an ordinary photo slide.
+PRIVATE = {'/assets/cinema-film.mp4', '/assets/cinema-music.m4a', '/assets/cinema-poster.webp'}
+FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'gallery-pack.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'content.json', 'collection.json']
 for name in FILES:
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)
 shutil.copytree(ROOT / 'vendor', OUT / 'vendor', dirs_exist_ok=True)
+for name in PRIVATE:
+    (OUT / name.lstrip('/')).unlink(missing_ok=True)
+public = json.loads((OUT / 'collection.json').read_text())
+def strip(node):
+    if isinstance(node, dict):
+        for key in [k for k, v in node.items() if isinstance(v, str) and v in PRIVATE]:
+            del node[key]
+        for v in node.values():
+            strip(v)
+    elif isinstance(node, list):
+        for v in node:
+            strip(v)
+strip(public)
+(OUT / 'collection.json').write_text(json.dumps(public, ensure_ascii=False, indent=1) + '\n')
 
 # Cloudflare gives scripts and styles a 4-hour browser cache whatever nginx says, so every release gets its own
 # URLs: the page's links and every module import carry ?v=<hash of the sources>. One version for all files keeps
@@ -25,7 +44,7 @@ LINK = re.compile(r'((?:href|src)="/[\w-]+\.(?:css|js))"')
 (OUT / 'index.html').write_text(LINK.sub(lambda m: f'{m[1]}?v={VERSION}"', (OUT / 'index.html').read_text()))
 
 data = json.loads((ROOT / 'content.json').read_text())
-routes = ['home', 'poetry', 'article', 'project', 'photos']
+routes = ['home', 'home/collection', 'home/games', 'poetry', 'article', 'project', 'photos']
 routes += ['poetry/' + p['id'] for p in data['poems']]
 routes += ['article/' + p['id'] for p in data['articles']]
 for route in routes:

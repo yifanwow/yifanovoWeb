@@ -2,6 +2,7 @@ import { mountAmbient } from './ambient.js';
 import { poetryLanding, poetryReading, poetryResults, mountPoetry } from './poetry.js';
 import { homeLanding, mountHome } from './home.js';
 import { projectLanding, mountProject } from './project.js';
+import { collectionPage, mountCollection } from './collection.js';
 mountAmbient(document.body);
 const main = document.querySelector('main');
 const dialog = document.querySelector('#photo-dialog');
@@ -15,6 +16,7 @@ let data;
 let disposePoetry = null;
 let disposeHome = null;
 let disposeProject = null;
+let disposeCollection = null;
 let currentPhoto = 0;
 const siteIndex = document.querySelector('#site-index');
 const indexTrigger = document.querySelector('#index-trigger');
@@ -72,10 +74,6 @@ function pageHeading(english, title, description, count = '') {
 
 function articleRow(article, heading = 'h3') {
   return `<a class="article-row" href="/article/${article.id}"><span class="subtle-meta">${escape(labels[article.kind])} · ${stamp(article.date)}</span><${heading}>${escape(article.title)}</${heading}><p>${escape(article.excerpt)}…</p></a>`;
-}
-
-function homePage() {
-  return `<section class="collection-pending"><span class="poetry-kicker">HOME / A PERSONAL COLLECTION</span><h1>喜欢的事物，<br>慢慢收藏<span>.</span></h1><p>小家，一间私人的收藏馆。<br>展览准备中。</p><a class="poetry-link" href="/poetry">诗歌 <span>↗</span></a><div class="collection-outline" aria-hidden="true"><span>Y.</span><small>THINGS I KEEP.</small></div></section>`;
 }
 
 function filters(works, article = false) {
@@ -138,23 +136,29 @@ function render() {
   if (disposePoetry) { disposePoetry(); disposePoetry = null; }
   if (disposeHome) { disposeHome(); disposeHome = null; }
   if (disposeProject) { disposeProject(); disposeProject = null; }
+  if (disposeCollection) { disposeCollection(); disposeCollection = null; }
   if (dialog.open) dialog.close();
   document.querySelectorAll('#site-index, #outside-panel').forEach(d => { if (d.open) d.close(); });
   const parts = location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
   const page = parts[0] || 'index'; // '/' is the homepage; '/home' is the 家居 collection
-  document.body.className = `theme-${page}${parts.length === 2 ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}`;
+  const room = page === 'home' && parts.length === 2 && ['collection', 'games'].includes(parts[1]) ? parts[1] : '';
+  document.body.className = `theme-${page}${parts.length === 2 && !room ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}`;
   let title = '';
   let html;
   if (parts.length > 2) html = notFound();
+  else if (room) {
+    html = collectionPage(data.collection, room);
+    title = room === 'games' ? '桌游 · 饭饭卢浮宫' : '收藏 · 饭饭卢浮宫';
+  }
   else if (parts.length === 2 && ['poetry', 'article'].includes(page)) {
     const work = (page === 'poetry' ? data.poems : data.articles).find(p => p.id === parts[1]);
     html = work ? readingPage(work, page === 'poetry') : notFound();
     if (work) title = workTitle(work);
   } else if (parts.length > 1) html = notFound();
   else {
-    const pages = { index: () => homeLanding(data), home: homePage, poetry: () => libraryPage(), article: () => libraryPage(true), project: () => projectLanding(data), photos: photosPage };
+    const pages = { index: () => homeLanding(data), home: () => collectionPage(data.collection), poetry: () => libraryPage(), article: () => libraryPage(true), project: () => projectLanding(data), photos: photosPage };
     html = (pages[page] || notFound)();
-    title = ({ poetry: '诗歌', article: '随笔', project: '项目', photos: '摄影', home: '家居' })[page] || title;
+    title = ({ poetry: '诗歌', article: '随笔', project: '项目', photos: '摄影', home: '饭饭卢浮宫' })[page] || title;
   }
   main.innerHTML = html;
   // The site is 叙己 Yifanovo; inner pages put their own name in front.
@@ -171,6 +175,7 @@ function render() {
   if (page === 'poetry') disposePoetry = mountPoetry(main, { poems:data.poems, navigate, setFilter });
   if (page === 'index') disposeHome = mountHome(main);
   if (page === 'project') disposeProject = mountProject(main, data);
+  if (page === 'home' && (parts.length === 1 || room)) disposeCollection = mountCollection(main);
 }
 
 function navigate(path) {
@@ -270,9 +275,10 @@ dialog.addEventListener('click', event => {
 window.addEventListener('popstate', () => { render(); window.scrollTo(0, history.state?.poetryScroll || 0); });
 
 try {
-  const response = await fetch('/content.json');
-  if (!response.ok) throw new Error('Content unavailable');
+  const [response, collection] = await Promise.all([fetch('/content.json'), fetch('/collection.json')]);
+  if (!response.ok || !collection.ok) throw new Error('Content unavailable');
   data = await response.json();
+  data.collection = await collection.json();
   render();
 } catch (error) {
   main.innerHTML = '<section class="error-page"><h1>这一页暂时没能翻开。</h1><p>请刷新后再试，也可以先去阅读原文。</p><a class="text-link" href="https://github.com/yifanwow/esilhmt">打开文字仓库 <span>↗</span></a></section>';

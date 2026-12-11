@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>桌游整理 · 饭饭卢浮宫</title>
+<!-- The games page's arranging page: which boxes the banner turns through, which rows there are and what is in them
+     (the first row is 家里最常开的十盒, whose first ten are also what the 家居 page shows), and the order of the full
+     wall. Served only by the local serve.py (http://localhost:<port>/admin/games), which saves it into
+     collection.json; it is not part of the built site. -->
+<style>
+  :root { --paper:#0b0c11; --panel:#12131a; --ink:#ebe6de; --muted:#8e8c96; --line:#ffffff17; --accent:#d7c4a3; --warn:#e58b6b; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 -apple-system, "PingFang SC", "Songti SC", sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  header { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; padding:14px 24px; border-bottom:1px solid var(--line); background:#0b0c11ee; backdrop-filter:blur(10px); }
+  header h1 { margin:0 auto 0 0; font-size:15px; font-weight:500; letter-spacing:.12em; }
+  header h1 small { margin-left:10px; font-size:12px; font-weight:400; letter-spacing:.06em; color:var(--muted); }
+  .status { min-width:7em; font-size:12px; color:var(--muted); }
+  .status.is-dirty { color:var(--accent); }
+  .status.is-error { color:var(--warn); }
+  .btn { padding:7px 16px; border:1px solid var(--line); border-radius:99px; background:none; font-size:13px; text-decoration:none; color:var(--ink); }
+  .btn:hover { border-color:#ffffff40; }
+  .btn.small { padding:4px 11px; font-size:12px; }
+  .btn.primary { border-color:var(--accent); background:var(--accent); color:#17130e; }
+  .btn.primary:disabled { opacity:.35; cursor:default; }
+  main { max-width:1280px; margin:0 auto; padding:26px 24px 120px; }
+  section.block { margin:0 0 22px; padding:18px 18px 20px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  .block-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 14px; }
+  .block-head h2 { margin:0; font-size:15px; font-weight:500; letter-spacing:.06em; }
+  .block-head .note { margin-right:auto; font-size:12px; color:var(--muted); }
+  .block-head input[type=text] { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#0b0c11; font-size:14px; }
+  .block-head input.cn { width:12em; font-size:15px; }
+  .block-head input.en { width:16em; color:var(--muted); }
+  .flag { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .tag { padding:2px 8px; border-radius:99px; background:var(--accent); font-size:11px; color:#17130e; }
+  .list { display:flex; flex-wrap:wrap; gap:10px; min-height:60px; }
+  .chip { position:relative; width:112px; border-radius:6px; background:#0b0c11; user-select:none; cursor:grab; outline:1px solid transparent; outline-offset:2px; }
+  .chip img { display:block; width:100%; aspect-ratio:1; border-radius:6px 6px 0 0; }
+  .chip .name { display:block; padding:5px 7px 6px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; }
+  .chip .no { position:absolute; left:5px; top:5px; min-width:20px; padding:0 5px; border-radius:99px; background:#000b; font-size:11px; text-align:center; color:var(--muted); }
+  .chip.is-lead .no { background:var(--accent); color:#17130e; }
+  .chip .x { position:absolute; right:5px; top:5px; width:22px; height:22px; padding:0; border:0; border-radius:50%; background:#000b; font-size:13px; line-height:22px; color:var(--ink); opacity:0; transition:opacity .2s; }
+  .chip:hover .x, .chip:focus-within .x { opacity:1; }
+  .chip .nudge { position:absolute; left:0; right:0; top:calc(50% - 30px); display:flex; justify-content:space-between; padding:0 4px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .chip:hover .nudge, .chip:focus-within .nudge { opacity:1; }
+  .chip .nudge button { width:24px; height:24px; padding:0; border:0; border-radius:50%; background:#000b; font-size:12px; pointer-events:auto; }
+  @media (hover:none) { .chip .x, .chip .nudge { opacity:1; } }
+  .chip.is-dragging { opacity:.3; }
+  .chip.drop-before { box-shadow:-5px 0 0 -1px var(--accent); }
+  .chip.drop-after { box-shadow:5px 0 0 -1px var(--accent); }
+  .adder { display:grid; place-items:center; width:112px; aspect-ratio:1; border:1px dashed var(--line); border-radius:6px; font-size:12px; color:var(--muted); }
+  .adder select { width:96px; padding:4px; border:1px solid var(--line); border-radius:6px; background:#0b0c11; font-size:12px; }
+  .auto { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .auto input { width:4em; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#0b0c11; }
+  .auto-peek { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .auto-peek img { width:48px; height:48px; border-radius:4px; }
+  .rails-tools { display:flex; gap:10px; margin:0 0 22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>饭饭卢浮宫 · 桌游整理<small>拖动或用 ← → 换顺序，× 拿掉，下面的框加一盒</small></h1>
+  <span class="status" id="status" aria-live="polite"></span>
+  <a class="btn" href="/admin">收藏整理</a>
+  <a class="btn" href="/home/games" target="_blank" rel="noopener">看桌游页 ↗</a>
+  <button type="button" class="btn primary" id="save" disabled>保存</button>
+</header>
+<main id="main"></main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const img = id => `/assets/games/${id}.webp`;
+
+let data, games, byId, dirty = false, drag = null;
+const setStatus = (text, cls = '') => { $('status').textContent = text; $('status').className = `status ${cls}`; };
+const touch = () => { dirty = true; $('save').disabled = false; setStatus('有改动未保存', 'is-dirty'); };
+
+async function load() {
+  data = await (await fetch('/collection.json', { cache: 'no-store' })).json();
+  games = data.games;
+  byId = Object.fromEntries(games.items.map(g => [g.id, g]));
+  games.hero ||= [];
+  games.rails ||= [];
+  render();
+}
+
+// Every list on the page, by a key: the banner, each row, and the full wall's order.
+const listOf = key => key === 'hero' ? games.hero : key === 'all' ? games.items.map(g => g.id) : games.rails[Number(key)].ids;
+const setList = (key, ids) => {
+  if (key === 'hero') games.hero = ids;
+  else if (key === 'all') games.items = ids.map(id => byId[id]);
+  else games.rails[Number(key)].ids = ids;
+  touch(); render();
+};
+
+const chips = (key, ids, lead = 0) => ids.map((id, k) => {
+  const g = byId[id]; if (!g) return '';
+  return `<div class="chip${k < lead ? ' is-lead' : ''}" draggable="true" data-list="${key}" data-k="${k}">
+    <img src="${img(id)}" alt="" loading="lazy"><span class="no">${k + 1}</span>
+    ${key === 'all' ? '' : `<button type="button" class="x" data-drop title="从这里拿掉">×</button>`}
+    <span class="nudge"><button type="button" data-nudge="-1" title="往前">←</button><button type="button" data-nudge="1" title="往后">→</button></span>
+    <span class="name">${esc(g.name)}</span></div>`;
+}).join('');
+const adder = (key, ids) => `<label class="adder">＋ 加一盒<select data-add="${key}"><option value="">选一盒…</option>${games.items.filter(g => !ids.includes(g.id)).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></label>`;
+
+function render() {
+  const rails = games.rails.map((r, i) => r.top ? railBlock(r, i) : '').join('') || `<section class="block"><div class="block-head"><h2>家里最常开的十盒</h2><span class="note">现在没有这一排</span><button type="button" class="btn small" data-rail-restore>加回来</button></div></section>`;
+  $('main').innerHTML = page(rails);
+}
+function railBlock(r, i) {
+    const auto = r.quick != null;
+    const peek = auto ? games.items.filter(g => g.time[0] <= r.quick) : [];
+    return `<section class="block" data-rail="${i}">
+      <div class="block-head">
+        <input type="text" class="cn" data-field="title" value="${esc(r.title)}" aria-label="这一排的名字">
+        <input type="text" class="en" data-field="en" value="${esc(r.en)}" aria-label="英文小字">
+        ${r.top ? '<span class="tag">排名 · 前十个也在家居页</span>' : ''}
+        <span class="note">${auto ? `自动：${peek.length} 盒` : `${(r.ids || []).length} 盒`}</span>
+      </div>
+      ${auto
+        ? `<div class="auto">一局 <input type="number" min="5" max="120" step="5" data-quick value="${r.quick}"> 分钟以内的都自动放进来 <button type="button" class="btn small" data-unauto>改成自己挑</button></div>
+           <div class="auto-peek">${peek.map(g => `<img src="${img(g.id)}" alt="${esc(g.name)}" title="${esc(g.name)}">`).join('')}</div>`
+        : `<div class="list">${chips(String(i), r.ids || [], r.top ? 10 : 0)}${adder(String(i), r.ids || [])}</div>`}
+    </section>`;
+}
+function page(rails) {
+  return `
+    <section class="block">
+      <div class="block-head"><h2>大横幅</h2><span class="note">桌游页最上面轮流放的几盒，第一盒先出来</span></div>
+      <div class="list">${chips('hero', games.hero)}${adder('hero', games.hero)}</div>
+    </section>
+    ${rails}
+    <section class="block">
+      <div class="block-head"><h2>全部</h2><span class="note">桌游页最下面那面墙的顺序（拖动排）</span></div>
+      <div class="list">${chips('all', listOf('all'))}</div>
+    </section>`;
+}
+
+// ---- lists: remove, nudge, add, drag ----
+const main = $('main');
+main.addEventListener('click', event => {
+  const b = event.target.closest('button'); if (!b) return;
+  const chip = b.closest('.chip');
+  if (chip) {
+    const key = chip.dataset.list, k = Number(chip.dataset.k), ids = [...listOf(key)];
+    if ('drop' in b.dataset) { ids.splice(k, 1); setList(key, ids); }
+    else if (b.dataset.nudge) {
+      const to = k + Number(b.dataset.nudge); if (to < 0 || to >= ids.length) return;
+      [ids[k], ids[to]] = [ids[to], ids[k]]; setList(key, ids);
+    }
+    return;
+  }
+  const block = b.closest('[data-rail]'), i = block ? Number(block.dataset.rail) : -1;
+  if (b.dataset.railMove) {
+    const to = i + Number(b.dataset.railMove);
+    [games.rails[i], games.rails[to]] = [games.rails[to], games.rails[i]]; touch(); render();
+  } else if ('railTop' in b.dataset) {
+    games.rails.forEach(r => { delete r.top; delete r.home; });
+    const [r] = games.rails.splice(i, 1);
+    if (r.quick != null) { r.ids = games.items.filter(g => g.time[0] <= r.quick).map(g => g.id); delete r.quick; }
+    r.top = true; r.home = true; games.rails.unshift(r); touch(); render();
+  } else if ('railDel' in b.dataset) {
+    if (!confirm(`删掉「${games.rails[i].title}」这一排？（保存前都能刷新撤回）`)) return;
+    games.rails.splice(i, 1); touch(); render();
+  } else if ('unauto' in b.dataset) {
+    const r = games.rails[i]; r.ids = games.items.filter(g => g.time[0] <= r.quick).map(g => g.id); delete r.quick; touch(); render();
+  } else if ('railRestore' in b.dataset) {
+    games.rails.unshift({ title: '家里最常开的十盒', en: 'Top 10 at Home', top: true, home: true, ids: games.items.slice(0, 10).map(g => g.id) }); touch(); render();
+  } else if ('railNew' in b.dataset) {
+    games.rails.push({ title: '新的一排', en: 'New Row', ids: [] }); touch(); render();
+  } else if ('railNewAuto' in b.dataset) {
+    games.rails.push({ title: '二十分钟一局', en: 'Twenty Minutes or Less', quick: 20 }); touch(); render();
+  }
+});
+main.addEventListener('change', event => {
+  const t = event.target;
+  if (t.dataset.add) { if (t.value) setList(t.dataset.add, [...listOf(t.dataset.add), t.value]); return; }
+  const block = t.closest('[data-rail]'); if (!block) return;
+  const r = games.rails[Number(block.dataset.rail)];
+  if ('quick' in t.dataset) { r.quick = Math.max(5, Number(t.value) || 15); touch(); render(); }
+});
+main.addEventListener('input', event => {
+  const t = event.target, block = t.closest('[data-rail]');
+  if (!block || !t.dataset.field) return;
+  games.rails[Number(block.dataset.rail)][t.dataset.field] = t.value; touch();
+});
+const clearDrop = () => main.querySelectorAll('.drop-before, .drop-after').forEach(c => c.classList.remove('drop-before', 'drop-after'));
+const side = (chip, event) => { const r = chip.getBoundingClientRect(); return event.clientX < r.left + r.width / 2 ? 'before' : 'after'; };
+main.addEventListener('dragstart', event => {
+  const chip = event.target.closest('.chip'); if (!chip) return;
+  drag = { key: chip.dataset.list, k: Number(chip.dataset.k) };
+  chip.classList.add('is-dragging');
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', chip.dataset.k);
+});
+main.addEventListener('dragover', event => {
+  const chip = event.target.closest('.chip');
+  if (!drag || !chip || chip.dataset.list !== drag.key) return;
+  event.preventDefault(); clearDrop();
+  if (Number(chip.dataset.k) !== drag.k) chip.classList.add(`drop-${side(chip, event)}`);
+});
+main.addEventListener('drop', event => {
+  const chip = event.target.closest('.chip');
+  clearDrop();
+  if (!drag || !chip || chip.dataset.list !== drag.key) return;
+  event.preventDefault();
+  const ids = [...listOf(drag.key)], target = Number(chip.dataset.k);
+  if (target !== drag.k) {
+    let to = target + (side(chip, event) === 'after' ? 1 : 0);
+    const [id] = ids.splice(drag.k, 1);
+    if (drag.k < to) to--;
+    ids.splice(to, 0, id);
+    setList(drag.key, ids);
+  }
+  drag = null;
+});
+main.addEventListener('dragend', () => { drag = null; clearDrop(); main.querySelectorAll('.is-dragging').forEach(c => c.classList.remove('is-dragging')); });
+
+// ---- save ----
+$('save').addEventListener('click', async () => {
+  $('save').disabled = true;
+  setStatus('保存中…');
+  try {
+    const body = { hero: games.hero, rails: games.rails, order: games.items.map(g => g.id) };
+    const res = await fetch('/admin/api/games', { method: 'POST', headers: { 'X-Admin': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || res.status);
+    dirty = false;
+    setStatus(`已保存 · ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`);
+  } catch (error) {
+    $('save').disabled = false;
+    setStatus(`没保存上：${error.message}`, 'is-error');
+  }
+});
+addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 's') { event.preventDefault(); if (dirty) $('save').click(); }
+});
+
+load().catch(error => setStatus(`读不到 collection.json：${error.message}`, 'is-error'));
+</script>
+</body>
+</html>

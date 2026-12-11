@@ -30,7 +30,7 @@ function sections(data) {
       extra: `<ul class="door-list">${data.projects.slice(0, 3).map(p => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(p.title)}<i aria-hidden="true">↗</i></span><small>${esc(p.category)}</small></a></li>`).join('')}</ul>` },
     { mode: 'lens', cn: '摄影', en: 'Photography', text: '我眼中的世界。', meta: `${data.photos.length} 张`,
       extra: `<div class="door-photos">${data.photos.slice(0, 3).map(p => `<img src="${p.src}" alt="${esc(p.title)}" loading="lazy">`).join('')}</div>` },
-    { mode: 'room', cn: '家居', en: 'Home', text: 'Caer Fannos，<br>属于我回忆的归处，收藏我人生的过往。' },
+    { mode: 'room', cn: '家居', en: 'Home', href: '/home', text: 'Caer Fannos，<br>属于我回忆的归处，收藏我人生的过往。' },
     { mode: 'film', cn: '影视', en: 'Film', text: 'Your mind is a walled garden，<br>even death cannot touch the flowers blooming there.' },
     { mode: 'sound', cn: '音乐', en: 'Music', text: '让我们在熏风送香的海滨，<br>再次相遇吧。' },
   ];
