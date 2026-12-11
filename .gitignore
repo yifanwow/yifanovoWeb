@@ -11,3 +11,12 @@
 
 # Film clip used on the project page: cut from a commercial film, for local demo only. Replace with your own footage.
 site/assets/code-film.mp4
+site/assets/cinema-film.mp4
+site/assets/cinema-music.m4a
+site/assets/cinema-poster.webp
+
+# Originals of photos given to the collection admin page (/admin); their web copies live in assets/louvre.
+site/admin-uploads/
+
+# Full-size generated box art (2 MB each); the page uses the webp copies in assets/games.
+site/game-art/

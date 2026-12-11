@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--source', required=True, type=Path, help='Original NotoSerifSC[wght].ttf from google/fonts, licensed under OFL.')
 args = parser.parse_args()
-text = (ROOT / 'content.json').read_text() + ''.join(p.read_text() for p in ROOT.iterdir() if p.suffix in {'.js', '.css', '.html'})
+text = ''.join((ROOT / name).read_text() for name in ('content.json', 'collection.json')) + ''.join(p.read_text() for p in ROOT.iterdir() if p.suffix in {'.js', '.css', '.html'})
 characters = set(text) | {chr(i) for i in range(32, 127)}
 font = TTFont(args.source)
 options = subset.Options()
