@@ -15,7 +15,7 @@ const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp
 const two = n => String(n).padStart(2, '0');
 const src = (name, size) => `/assets/louvre/${name.toLowerCase()}-${size}.jpg`;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const KIND = { figure: '手办', plush: '玩偶', thing: '小物件' };
+const KIND = { figure: '手办', plush: '玩偶', thing: '小物件', home: '家里' };
 
 let photoSizes = {};
 let tones = {};
@@ -137,25 +137,77 @@ const POSTER = id => `/assets/games/poster/${id}-s.webp`;
 const levelName = g => ((collection.games && collection.games.levels) || []).find(([v]) => v === (g.level || 2))?.[1] || '';
 const factsOf = g => [span(g.players, '人'), span(g.time, '分钟'), levelName(g)].filter(Boolean).join(' · ');
 // the back every card has (the same as the shuffle's on /home/games)
-const CARD_BACK = '<span class="lh-tn-back" aria-hidden="true"><i>TRUST<br>YOUR<br><em>INSTINCT.</em></i></span>';
+// The back of the house's cards (the 01 桌游 slide): a night sky with one star, in a gold hairline.
+const CARD_BACK = `<span class="lh-tn-back" aria-hidden="true"><svg viewBox="0 0 120 200">
+    <circle cx="60" cy="100" r="33"/><circle cx="60" cy="100" r="27" stroke-dasharray="1 5"/>
+    <path class="is-star" d="M60 66 L64.5 95.5 L94 100 L64.5 104.5 L60 134 L55.5 104.5 L26 100 L55.5 95.5 Z"/>
+    <path d="M60 18 V44 M60 156 V182 M42 34 L60 44 L78 34 M42 166 L60 156 L78 166"/>
+    <g class="is-dot"><circle cx="28" cy="48" r="1.1"/><circle cx="94" cy="58" r="1.5"/><circle cx="24" cy="142" r="1.5"/><circle cx="90" cy="150" r="1.1"/><circle cx="82" cy="22" r="1"/><circle cx="36" cy="176" r="1"/></g>
+  </svg></span>`;
+const ARC = 9; // how many lie face down
+// The ten in two piles of five (01–05 on the left, 06–10 on the right), each pile fanned a little unevenly, like
+// cards just put down: a card's sideways place, its height and its tilt.
+const FAN = [[-2, 6, -9], [-1, 1, -4.5], [0, 0, 1], [1, 3, 5.5], [2, 9, 10]];
+const JITTER = [[0, 0, 0], [6, -4, 1.5], [-5, 3, -1], [3, 5, 2], [-4, -2, -1.5]];
+const fan = k => { const [x, y, r] = FAN[k % 5], [jx, jy, jr] = JITTER[Math.floor(k / 5) ? 4 - (k % 5) : k % 5];
+  return `--j:${k % 5}; --fx:${x}; --fy:${y + jy}px; --fj:${jx}px; --fr:${r + jr}deg`; };
+// Beside the card held up: its five (the same pentagon as the games' page), and its kinds as small tags.
+function radarOf(g) {
+  const st = g.stats, axes = (collection.games && collection.games.axes) || [['easy', '上手'], ['brain', '烧脑'], ['fun', '欢乐'], ['depth', '深度'], ['talk', '互动']];
+  if (!st) return '';
+  const at = (k, v) => { const a = -Math.PI / 2 + k * 2 * Math.PI / axes.length; return [Math.cos(a) * v * 15, Math.sin(a) * v * 15]; };
+  const pts = f => axes.map((ax, k) => at(k, f(ax)).map(n => n.toFixed(1)).join(',')).join(' ');
+  return `<svg class="lh-pi-radar" viewBox="-120 -100 240 190" role="img" aria-label="${esc(g.name)}：${axes.map(([key, cn]) => `${cn} ${st[key] || 0}`).join('、')}（满分 5）">
+      ${[1, 2, 3, 4, 5].map(v => `<polygon class="lh-pi-ring${v === 5 ? ' is-out' : ''}" points="${pts(() => v)}"/>`).join('')}
+      ${axes.map((_, k) => { const [x, y] = at(k, 5); return `<line class="lh-pi-axis" x1="0" y1="0" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('')}
+      <polygon class="lh-pi-shape" points="${pts(([key]) => Math.max(.35, st[key] || 0))}"/>
+      ${axes.map(([key], k) => { const [x, y] = at(k, Math.max(.35, st[key] || 0)); return `<circle class="lh-pi-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`; }).join('')}
+      ${axes.map(([key, cn], k) => { const [x, y] = at(k, 6.4); return `<text class="lh-pi-label" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${Math.abs(x) < 4 ? 'middle' : x > 0 ? 'start' : 'end'}">${esc(cn)}<tspan dx="4">${st[key] || 0}</tspan></text>`; }).join('')}
+    </svg>`;
+}
+const infoOf = g => `<div class="lh-pi-in">${radarOf(g)}</div>`;
+function morphRadar(svg, g) {
+  const st = g.stats, axes = (collection.games && collection.games.axes) || [['easy', '上手'], ['brain', '烧脑'], ['fun', '欢乐'], ['depth', '深度'], ['talk', '互动']];
+  const at = (k, v) => { const a = -Math.PI / 2 + k * 2 * Math.PI / axes.length; return [Math.cos(a) * v * 15, Math.sin(a) * v * 15]; };
+  const to = axes.map(([key]) => Math.max(.35, st[key] || 0));
+  const from = svg._v || to;
+  const shape = svg.querySelector('.lh-pi-shape'), dots = [...svg.querySelectorAll('.lh-pi-dot')], nums = [...svg.querySelectorAll('.lh-pi-label tspan')];
+  axes.forEach(([key], k) => { if (nums[k]) nums[k].textContent = st[key] || 0; });
+  svg.setAttribute('aria-label', `${g.name}：${axes.map(([key, cn]) => `${cn} ${st[key] || 0}`).join('、')}（满分 5）`);
+  cancelAnimationFrame(svg._raf);
+  const t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+  const step = now => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - t, 3);
+    const v = from.map((a, k) => a + (to[k] - a) * e);
+    svg._v = v;
+    shape.setAttribute('points', v.map((x, k) => at(k, x).map(n => n.toFixed(1)).join(',')).join(' '));
+    dots.forEach((d, k) => { const [x, y] = at(k, v[k]); d.setAttribute('cx', x.toFixed(1)); d.setAttribute('cy', y.toFixed(1)); });
+    if (t < 1) svg._raf = requestAnimationFrame(step);
+  };
+  svg._raf = requestAnimationFrame(step);
+}
+// A slogan as the games' TRUST YOUR INSTINCT.: the lines in a tight sans, the last in an italic serif in the room's
+// own colour (slogan in the data, a list of lines).
+const slogan = lines => (lines || []).map((line, k, all) => (k === all.length - 1 ? `<em>${esc(line)}</em>` : `<span>${esc(line)}</span>`)).join('');
 function gamesTeaser(g) {
   const byId = Object.fromEntries(g.items.map(item => [item.id, item]));
   const top = (g.rails || []).find(r => r.top);
   const ten = (top ? top.ids.map(id => byId[id]).filter(Boolean) : g.items).slice(0, 10);
   return `<section class="lh-games is-home lh-play" id="games" aria-labelledby="lh-games-title">
       <div class="lh-play-in">
+        <p class="lh-kick lh-play-kick"><b class="lh-no">03</b>${esc(g.en)} · ${esc(g.cn)}</p>
         <header class="lh-play-copy">
-          <p class="lh-play-eyebrow"><i></i>${esc(g.en)} · ${esc(g.cn)}</p>
           <h2 id="lh-games-title" aria-label="${esc(g.cn)} · ${esc(g.en)}">TRUST<br>YOUR<br><em>INSTINCT.</em></h2>
           <p class="lh-play-lede">${esc(g.kicker)}</p>
           <div class="lh-play-now" aria-live="polite"></div>
-          <p class="lh-play-go"><a href="/home/games"><span>看全部 <b>${g.items.length}</b> 盒</span><span aria-hidden="true">→</span></a><a href="/home/board#score">计分版<span aria-hidden="true">→</span></a></p>
+          <div class="lh-play-info" aria-live="polite"></div>
         </header>
         <div class="lh-play-hand">
-          <p class="lh-play-label">${esc(top ? top.title : '')}<span>${two(ten.length)}</span></p>
-          <ol class="lh-hand" style="--n:${ten.length}">${ten.map((item, k) => `<li style="--k:${k}" data-paint="${item.id}"><a class="lh-hand-card" href="/home/games#${item.id}" data-id="${item.id}" aria-label="${two(k + 1)} ${esc(item.name)}：去桌游页">
+          <div class="lh-play-label"><b>${esc(top ? top.title : '')}</b><p class="lh-play-go"><a href="/home/games"><span>进入桌游收藏页</span><span aria-hidden="true">→</span></a><a href="/home/board#score"><span>计分版</span><span aria-hidden="true">→</span></a></p></div>
+          <ol class="lh-hand" style="--n:${ten.length}">${ten.map((item, k) => `<li style="--k:${k}; ${fan(k)}" data-paint="${item.id}"><a class="lh-hand-card" href="/home/games#${item.id}" data-id="${item.id}" aria-label="${two(k + 1)} ${esc(item.name)}：去桌游页">
             <span class="lh-hand-art"><img src="${POSTER(item.id)}" alt="" width="600" height="1001" loading="lazy" decoding="async"></span>
-            <em>${two(k + 1)}</em><b>${esc(item.name)}</b></a></li>`).join('')}</ol>
+            <em>${two(k + 1)}</em><b>${esc(item.name)}</b>
+            <span class="lh-hand-say"><span>${esc(item.line || item.pitch)}</span>${(item.style || []).map(t => `<i>${esc(t)}</i>`).join('')}</span></a></li>`).join('')}</ol>
         </div>
       </div>
     </section>`;
@@ -179,7 +231,7 @@ function gamesSection(g, full, lead = '') {
   return `<section class="lh-games${full ? ' is-full' : ''}" id="games" aria-labelledby="lh-games-title">
       <header class="lh-heading">
         ${lead}
-        <p>${esc(g.kicker)}</p>
+        <p class="lh-kick">${esc(g.kicker)}</p>
         <h2 id="lh-games-title"><span>${esc(g.en)}</span>${esc(g.cn)}</h2>
         <p class="lh-intro">${esc(g.lede)}</p>
       </header>
@@ -230,22 +282,23 @@ const span = ([a, b], unit) => `${a === b ? a : `${a}–${b}`} ${unit}`;
 const box = g => g.art
   ? `<span class="lh-box has-art"><img src="/assets/games/${g.id}.webp" alt="" loading="lazy" decoding="async"></span>`
   : `<span class="lh-box" style="--h:${hue(g.id)}" aria-hidden="true"><b>${esc([...g.name][0])}</b><small>${esc(g.en)}</small></span>`;
-// The 桌游 slide: a little pile of cards face down and one turned up for tonight, on its poster's colours. The card
-// turns over for another when the slide comes forward, every so often after, or when asked; it leads to its game.
+// The 桌游 slide: cards face down in an arc, and the one drawn for tonight turned up before them. It goes back to its
+// place and another is drawn when the slide comes forward, every so often after, when asked, or when a card in the
+// arc is picked; the one turned up leads to its game. Its words are laid out as 买米's.
 function gamesSlide(tab, i) {
   const first = games[0];
   return shell(tab, i, ' lh-slide--games', `
       <div class="lh-slide-media lh-tn" data-paint="${first.id}">
-        <div class="lh-tn-pile" aria-hidden="true">${CARD_BACK.repeat(3)}</div>
-        <a class="lh-tn-card is-down" href="/home/games#${first.id}" aria-label="${esc(first.name)}：去桌游页看看"><span class="lh-tn-in"><span class="lh-tn-face"><img src="${POSTER(first.id)}" alt="" width="600" height="1001" decoding="async"></span>${CARD_BACK}</span></a>
+        <div class="lh-tn-arc" aria-hidden="true">${Array.from({ length: ARC }, (_, k) => `<span class="lh-tn-slot" data-slot="${k}" style="--k:${k - (ARC - 1) / 2}; --z:${k + 1}">${CARD_BACK}</span>`).join('')}</div>
+        <a class="lh-tn-card is-down is-away" style="--k:0; --z:${ARC}" href="/home/games#${first.id}" aria-label="${esc(first.name)}：去桌游页看看"><span class="lh-tn-in"><span class="lh-tn-face"><img src="${POSTER(first.id)}" alt="" width="600" height="1001" decoding="async"></span>${CARD_BACK}</span></a>
       </div>
       <div class="lh-slide-text">
         ${tag(tab, i)}
         <h3>${esc(tab.title)}</h3>
         ${tab.text.map(t => `<p>${esc(t)}</p>`).join('')}
         <div class="lh-pick-info" aria-live="polite"></div>
-        <button type="button" class="lh-shuffle">换一张 <span aria-hidden="true">↻</span></button>
-        ${tab.cta ? `<a class="lh-cta" href="${tab.cta[1]}">${esc(tab.cta[0])} <b>${games.length}</b> <span aria-hidden="true">→</span></a>` : ''}
+        <p class="lh-pick-go"><button type="button" class="lh-cta lh-shuffle">再抽一张 <span aria-hidden="true">↻</span></button>
+        ${tab.cta ? `<a class="lh-cta" href="${tab.cta[1]}">${esc(tab.cta[0])} <b>${games.length}</b> <span aria-hidden="true">→</span></a>` : ''}</p>
       </div>`);
 }
 
@@ -291,6 +344,22 @@ function shot(item, i) {
     </figure>`;
 }
 
+// Beside the collection's title: three of its pieces, one of each kind, lying on each other like prints on a
+// table (they spread a little when the heading comes in, and more under a mouse), and the count.
+function pile(col) {
+  const known = new Set(col.items.flatMap(item => item.photos));
+  const auto = ['figure', 'plush', 'thing'].map(kind => {
+    const of = col.items.filter(item => item.kind === kind && item.photos.length);
+    return (of[1] || of[0])?.photos[0];
+  });
+  const picks = [0, 1, 2].map(k => (col.pile && known.has(col.pile[k]) ? col.pile[k] : auto[k])).filter(Boolean);
+  const [y, m, d] = String(col.updated || '').split('-');
+  return `<div class="lh-col-pile">
+          <span class="lh-col-prints" aria-hidden="true">${picks.map((name, k) => `<i style="--k:${k}; --tone:${tones[name] || '#444'}" data-slot="${k}" data-name="${name}"><img src="${src(name, 't')}" alt="" loading="lazy" decoding="async"></i>`).join('')}</span>
+          ${y ? `<p class="lh-col-date"><small>最近更新 · Updated</small><b>${m}.${d}</b><em>${y}</em></p>` : ''}
+        </div>`;
+}
+
 export function collectionPage(c, sub = '') {
   collection = c;
   photoSizes = c.photos || {};
@@ -305,21 +374,21 @@ export function collectionPage(c, sub = '') {
   const count = kind => kind === 'all' ? col.items.length : col.items.filter(x => x.kind === kind).length;
   const back = `<a class="lh-back" href="/home"><span aria-hidden="true">←</span> ${esc(c.name)}</a>`;
   const colSection = full => `<section class="lh-collection" id="collection" aria-labelledby="lh-col-title">
-      <header class="lh-heading">
-        ${full ? back : ''}<p>${esc(col.kicker)}</p>
-        <h2 id="lh-col-title"><span>${esc(col.en)}</span>${esc(col.cn)}</h2>
-        <div class="lh-intro"><p>${esc(col.lede)}</p>${full ? '' : `<a class="lh-head-go" href="/home/collection">走进收藏 <span aria-hidden="true">→</span></a>`}</div>
+      ${full ? `<p class="lh-back-row">${back}</p>` : ''}<header class="lh-heading lh-sl" style="--sa:#e8768f">
+        <p class="lh-kick">${full ? '' : '<b class="lh-no">02</b>'}${esc(col.en)} · ${esc(col.cn)}</p>
+        <h2 id="lh-col-title" aria-label="${esc(col.cn)} · ${esc(col.en)}">${slogan(col.slogan || [col.en])}</h2>
+        <p class="lh-quote">${esc(col.kicker)}</p>
+        <div class="lh-side">${pile(col)}${full ? '' : `<a class="lh-head-go" href="/home/collection">走进收藏 <span aria-hidden="true">→</span></a>`}</div>
       </header>
       ${true ? `<div class="lh-filters" role="group" aria-label="按种类看">${col.filters.map(([k, label], i) => `<button type="button" data-filter="${k}" aria-pressed="${i ? 'false' : 'true'}">${esc(label)}<small>${two(count(k))}</small></button>`).join('')}</div>` : ''}
       <div class="lh-gallery">${col.items.map(shot).join('')}</div>
       ${full ? '' : `<p class="lh-more lh-col-more"><button type="button">查看更多 <b></b> <span aria-hidden="true">↓</span></button></p>
-      <p class="lh-more lh-col-go"><a href="/home/collection">全部 <b>${col.items.length}</b> 件收藏 · 一件一件看 <span aria-hidden="true">→</span></a></p>`}
+      <p class="lh-more lh-col-go"><a href="/home/collection">进入收藏页 <span aria-hidden="true">→</span></a></p>`}
     </section>`;
   const viewerDialog = `<dialog class="hs-viewer" tabindex="-1" aria-label="大图">
-      <button type="button" class="hv-close" aria-label="关闭">关闭 ×</button>
-      <button type="button" class="hv-prev" aria-label="上一张">←</button>
-      <figure><img alt=""><figcaption></figcaption></figure>
-      <button type="button" class="hv-next" aria-label="下一张">→</button>
+      <button type="button" class="hv-close" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <figure><div class="hv-frame"><img alt=""></div>
+        <div class="hv-bar"><button type="button" class="hv-prev" aria-label="上一张">←</button><figcaption></figcaption><button type="button" class="hv-next" aria-label="下一张">→</button></div></figure>
     </dialog>`;
   const end = `<footer class="lh-end"><p>${esc(c.end || '谢谢来家里坐坐。')}</p><a href="${sub ? '/home' : '/'}">${sub ? `回到${esc(c.name)}` : '回到首页'} <span aria-hidden="true">→</span></a></footer>`;
   // The two rooms that have more than fits on the page get a page of their own.
@@ -348,10 +417,11 @@ export function collectionPage(c, sub = '') {
 
     <section class="lh-about" id="about" aria-labelledby="lh-about-title">
       <div class="lh-lights" aria-hidden="true"><canvas></canvas></div>
-      <header class="lh-heading">
-        <p>${esc(about.kicker)}</p>
-        <h2 id="lh-about-title"><span>${esc(about.en)}</span>${esc(about.cn)}</h2>
-        <p class="lh-drag-hint"><span class="lh-drag-arrows" aria-hidden="true"><i>←</i><i>→</i></span>${esc(about.hint)}</p>
+      <header class="lh-heading lh-sl" style="--sa:#e8ad5c">
+        <p class="lh-kick"><b class="lh-no">01</b>${esc(about.en)} · ${esc(about.cn)}</p>
+        <h2 id="lh-about-title" aria-label="${esc(about.cn)} · ${esc(about.en)}">${slogan(about.slogan || [about.en])}</h2>
+        <p class="lh-quote">${esc(about.kicker)}</p>
+        <p class="lh-side lh-drag-hint"><span class="lh-drag-arrows" aria-hidden="true"><i>←</i><i>→</i></span>${esc(about.hint)}</p>
       </header>
       <div class="lh-tabs">
         <button type="button" class="lh-arrow" data-step="-1" aria-label="上一个">←</button>
@@ -413,7 +483,8 @@ export function mountCollection(main) {
       setTimeout(() => { swap(); picture.decode().catch(() => {}).finally(() => picture.classList.remove('is-out')); }, 260);
     } else swap();
     const count = entry.of ? (entry.of > 1 ? ` · ${entry.k + 1} / ${entry.of}` : '') : list.length > 1 ? ` · ${at + 1} / ${list.length}` : '';
-    caption.innerHTML = `<small>${esc(entry.where || '')}${count}</small><b>${esc(entry.title)}</b>${entry.from ? `<em>${esc(entry.from)}</em>` : ''}${entry.note ? `<span>${esc(entry.note)}</span>` : ''}`;
+    caption.innerHTML = `<small>${esc(entry.where || '')}${count ? `<i>${count.replace(' · ', '')}</i>` : ''}</small><b>${esc(entry.title)}</b>${entry.from ? `<em>${esc(entry.from)}</em>` : ''}${entry.note ? `<span>${esc(entry.note)}</span>` : '<span class="is-default">Welcome to Caer Fannos</span>'}`;
+    if (tones[entry.name]) viewer.style.setProperty('--vt', tones[entry.name]);
     viewer.classList.toggle('is-single', list.length < 2);
     [at + 1, at - 1].forEach(n => { const next = list[(n + list.length) % list.length]; if (next) new Image().src = src(next.name, 'l'); });
     tint(tones[entry.name]);
@@ -439,7 +510,13 @@ export function mountCollection(main) {
     if (list.length > 1 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) show(list, at + (dx < 0 ? 1 : -1));
   });
   const itemPhotos = item => item.photos.map(name => ({ name, title: item.title, from: item.from || '', note: item.note || '', where: KIND[item.kind] }));
-  const tabPhotos = tab => tab.photos.map(name => ({ name, title: tab.title, where: `${c.about.cn} · ${tab.cn}` }));
+  const ownerOf = new Map();
+  items.forEach(item => item.photos.forEach(name => { if (!ownerOf.has(name)) ownerOf.set(name, item); }));
+  const tabPhotos = tab => tab.photos.map(name => {
+    const item = ownerOf.get(name);
+    return item ? { name, title: item.title, from: item.from || '', note: item.note || '', where: `${tab.cn} · ${KIND[item.kind]}` }
+      : { name, title: tab.title, where: `${c.about.cn} · ${tab.cn}` };
+  });
   // Where each photo belongs, so a photo on the cover opens with its own set and name.
   const home = new Map();
   items.forEach(item => { const set = itemPhotos(item); set.forEach((entry, k) => home.set(entry.name, [set, k])); });
@@ -1151,37 +1228,48 @@ export function mountCollection(main) {
       else ending();
     });
 
-    // The pile: the card turns face down, the pile is riffled, and another comes up, in its own colours.
+    // The arc: the card turned up goes back to its place in it, face down, and another is drawn and turned over.
     const tn = root.querySelector('.lh-tn');
     const tnCard = tn && tn.querySelector('.lh-tn-card');
     const pickInfo = root.querySelector('.lh-pick-info');
-    let deckAt = '', deckSpin = [], deckAuto = 0, deckHeld = false, deckBusy = false;
+    let deckAt = '', deckSlot = -1, deckSpin = [], deckAuto = 0, deckHeld = false, deckBusy = false;
     const land = g => {
       deckAt = g.id;
       tnCard.querySelector('img').src = POSTER(g.id);
       tnCard.href = `/home/games#${g.id}`;
       tnCard.setAttribute('aria-label', `${g.name}：去桌游页看看`);
-      paint(tn, g.id); paint(pickInfo, g.id);
-      pickInfo.innerHTML = `<b>${esc(g.name)}</b><em>${esc(g.line || g.pitch)}</em><span>${esc(factsOf(g))}</span>`;
+      paint(tn, g.id);
+      const fact = (dt, [a, b], unit) => `<div><dt>${dt}</dt><dd><b>${a === b ? a : `${a}–${b}`}</b> ${unit}</dd></div>`;
+      pickInfo.innerHTML = `<h4 class="lh-cat-name"><b>${esc(g.name)}</b>${g.en && g.en !== g.name ? `<span>${esc(g.en)}</span>` : ''}</h4>
+        <p class="lh-cat-line">${esc(g.line || g.pitch)}</p>
+        <dl class="lh-cat-facts">${fact('人数', g.players, '人')}${fact('时长', g.time, '分钟')}<div><dt>难度</dt><dd>${esc(levelName(g))}</dd></div></dl>`;
     };
     const deckLater = (fn, ms) => deckSpin.push(setTimeout(fn, ms));
-    function shuffle() {
+    const slots = tn ? [...tn.querySelectorAll('.lh-tn-slot')] : [];
+    function shuffle(at) {
       if (!tn || deckBusy || !games.length) return;
       let g;
       do g = games[Math.floor(Math.random() * games.length)]; while (games.length > 1 && g.id === deckAt);
-      if (reduced) { land(g); tnCard.classList.remove('is-down'); return; }
+      if (reduced) { land(g); tnCard.classList.remove('is-down', 'is-away'); return; }
+      let k = at;
+      while (!(k >= 0) || k === deckSlot) k = Math.floor(Math.random() * slots.length);
       deckBusy = true;
       const pic = new Image(); pic.src = POSTER(g.id);
       const ready = (pic.decode ? pic.decode() : Promise.resolve()).catch(() => {});
-      const down = !tnCard.classList.contains('is-down');
-      tnCard.classList.add('is-down');
-      tn.classList.add('is-riffling');
+      const up = !tnCard.classList.contains('is-away');
+      tnCard.classList.add('is-down', 'is-away');
       deckLater(() => ready.then(() => {
         if (!tn.isConnected) return;
+        // back in its place, face down, it looks like the rest: it trades places with the one drawn unseen
+        tnCard.style.transition = 'none';
+        tnCard.style.setProperty('--k', k - (slots.length - 1) / 2);
+        tnCard.style.setProperty('--z', k + 1);
+        slots.forEach((slot, j) => slot.classList.toggle('is-drawn', j === k));
+        deckSlot = k;
+        void tnCard.offsetWidth; tnCard.style.transition = '';
         land(g);
-        tn.classList.remove('is-riffling');
-        deckLater(() => { tnCard.classList.remove('is-down'); clack(); nudge(14); deckLater(() => { deckBusy = false; }, 700); }, 140);
-      }), down ? 760 : 520);
+        deckLater(() => { tnCard.classList.remove('is-down', 'is-away'); clack(); nudge(14); deckLater(() => { deckBusy = false; }, 900); }, 60);
+      }), up ? 860 : 260);
     }
     function deckState() {
       if (!tn) return;
@@ -1195,6 +1283,10 @@ export function mountCollection(main) {
       on(tn, 'pointerenter', event => { if (event.pointerType !== 'touch') deckHeld = true; });
       on(tn, 'pointerleave', () => { deckHeld = false; });
       on(root.querySelector('.lh-shuffle'), 'click', () => { shuffle(); deckState(); });
+      on(tn, 'click', event => {
+        const slot = event.target.closest('.lh-tn-slot');
+        if (slot && tn.closest('.lh-slide').classList.contains('is-current')) { shuffle(Number(slot.dataset.slot)); deckState(); }
+      });
     }
 
     return {
@@ -1239,6 +1331,7 @@ export function mountCollection(main) {
   const play = root.querySelector('.lh-play');
   if (play) {
     const now = play.querySelector('.lh-play-now');
+    const info = play.querySelector('.lh-play-info');
     const cards = [...play.querySelectorAll('.lh-hand-card')];
     let nowId = '';
     const showNow = card => {
@@ -1247,10 +1340,27 @@ export function mountCollection(main) {
       nowId = id;
       paint(play, id);
       cards.forEach(c => c.closest('li').classList.toggle('is-now', c === card));
-      now.innerHTML = `<div class="lh-play-now-in"><span>${two(cards.indexOf(card) + 1)} / ${two(cards.length)}</span><b>${esc(g.name)}</b><em>${esc(g.line || g.pitch)}</em><small>${esc(factsOf(g))}</small></div>`;
+      now.innerHTML = `<div class="lh-play-now-in"><span>${two(cards.indexOf(card) + 1)} / ${two(cards.length)}</span><b>${esc(g.name)}</b><em>${esc(g.line || g.pitch)}</em><small>${esc(factsOf(g))}</small>${(g.style || []).length ? `<ul class="lh-play-tags">${g.style.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
+      if (info) {
+        const svg = info.querySelector('.lh-pi-radar');
+        if (svg && g.stats) morphRadar(svg, g);
+        else { info.innerHTML = infoOf(g); const fresh = info.querySelector('.lh-pi-radar'); if (fresh) morphRadar(fresh, g); }
+      }
     };
     cards.forEach(card => { on(card, 'pointerenter', () => showNow(card)); on(card, 'focus', () => showNow(card)); });
     if (cards[0]) showNow(cards[0]);
+    const hand = play.querySelector('.lh-hand');
+    let held = false;
+    on(hand, 'pointerenter', () => { held = true; });
+    on(hand, 'pointerleave', () => { held = false; });
+    const wide = matchMedia('(hover: hover) and (min-width: 761px)');
+    if (!reduced && cards.length > 1) every(() => {
+      if (held || document.hidden || !wide.matches) return;
+      const r = play.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const k = cards.findIndex(c => c.dataset.id === nowId);
+      showNow(cards[(k + 1) % cards.length]);
+    }, 4200);
   }
   // The showcase: the billboard moves on by itself (when its progress line under the current dot fills; pointing at
   // the billboard, or scrolling it out of sight, holds it), the rows scroll sideways a screen at a time, and choosing

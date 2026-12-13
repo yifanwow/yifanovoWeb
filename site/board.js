@@ -309,12 +309,15 @@ export function boardSection(devices = {}) {
   // the board shows once it answers (board server); the others are always there
   const others = (devices.items || []).filter(d => d.id !== 'board').map(deviceCard).join('');
   return `<section class="lh-devices" id="devices" aria-labelledby="lh-dev-title"${others ? '' : ' hidden'}>
-      <header class="lh-heading">
-        <p>${esc(devices.kicker || 'Live · 家里')}</p>
-        <h2 id="lh-dev-title"><span>${esc(devices.en || 'In the House')}</span>${esc(devices.title || '家里的设备')}</h2>
-        ${devices.lede ? `<p class="lh-intro">${esc(devices.lede)}</p>` : ''}
+      <header class="lh-heading lh-sl" style="--sa:#5fc6e2">
+        <p class="lh-kick"><b class="lh-no">04</b>${esc(devices.en || 'In the House')} · ${esc(devices.title || '家里的设备')}</p>
+        <h2 id="lh-dev-title" aria-label="${esc(devices.title || '家里的设备')} · ${esc(devices.en || 'In the House')}">${(devices.slogan || [devices.en || 'In the House']).map((line, k, all) => (k === all.length - 1 ? `<em>${esc(line)}</em>` : `<span>${esc(line)}</span>`)).join('')}</h2>
+        ${devices.lede ? `<p class="lh-quote">${esc(devices.lede)}</p>` : ''}
+        <p class="lh-side lh-kicker-side">${esc(devices.kicker || 'Live · 家里')}</p>
       </header>
       <div class="lh-devices-list">${boardCard(board)}${others}</div>
+      <div class="lh-devices-foot"><div class="lh-devices-dots" aria-hidden="true"></div>
+        <p class="lh-devices-nav"><button type="button" data-dstep="-1" aria-label="上一个设备">←</button><button type="button" data-dstep="1" aria-label="下一个设备">→</button></p></div>
     </section>`;
 }
 function boardCard(d) {

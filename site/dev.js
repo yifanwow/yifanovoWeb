@@ -13,7 +13,7 @@
 import { layout, metrics } from './gallery-pack.js';
 
 const ON_KEY = 'dev-mode';
-const SKIP_KEYS = new Set(['id', 'kind', 'size', 'side', 'tone', 'tones', 'photos', 'src', 'video', 'music', 'poster', 'href', 'url', 'date', 'year', 'tiles', 'focus']);
+const SKIP_KEYS = new Set(['pile', 'updated', 'id', 'kind', 'size', 'side', 'tone', 'tones', 'photos', 'src', 'video', 'music', 'poster', 'href', 'url', 'date', 'year', 'tiles', 'focus']);
 const SIZES = [['s', '小'], ['m', '中'], ['l', '大'], ['xl', '特大']];
 
 const CSS = `
@@ -116,7 +116,7 @@ export function initDev({ getData, rerender }) {
       acceptNode: n => (n.parentElement && !n.parentElement.closest('.dev-bar, .dev-edit, .dev-toast, .dev-pill, .dev-shot-tools, .dev-chip, .dev-piece, script, style, noscript') && index.has(n.data.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
-    shotTools(); gameTools();
+    shotTools(); gameTools(); pileTools();
   };
   const rescan = () => { clearTimeout(scanTimer); scanTimer = setTimeout(scan, 250); };
   const mo = new MutationObserver(records => { if (on && !records.every(r => r.target.closest?.('.dev-edit, .dev-toast, .dev-bar'))) rescan(); });
@@ -392,7 +392,7 @@ export function initDev({ getData, rerender }) {
   // ---- one piece: click it on the wall (⌥-click opens the photo as usual) ----
   // Its name, its IP (where it is from), a line about it (all three show under the photo when it is opened), its
   // kind; which photo is the one on the wall (the first; with 轮播 the others follow it) and whether they take turns.
-  const KINDS = [['figure', '手办'], ['plush', '玩偶'], ['thing', '小物件']];
+  const KINDS = [['figure', '手办'], ['plush', '玩偶'], ['thing', '小物件'], ['home', '家里']];
   let piece = null;
   function openPiece(k) {
     closePiece();
@@ -437,6 +437,41 @@ export function initDev({ getData, rerender }) {
     f('title').focus(); f('title').select();
   }
   function closePiece() { piece?.remove(); piece = null; }
+
+  // ---- the three photos beside the collection's title: click one, then the photo to put there ----
+  function pileTools() {
+    const prints = document.querySelector('.lh-col-prints');
+    if (!prints || prints.dataset.dev) return;
+    prints.dataset.dev = '1';
+    prints.addEventListener('click', e => {
+      if (!on || e.altKey) return;
+      const slot = e.target.closest('[data-slot]'); if (!slot) return;
+      e.preventDefault(); e.stopPropagation();
+      openPile(Number(slot.dataset.slot));
+    }, true);
+  }
+  function openPile(slot) {
+    closePiece();
+    const now = [...document.querySelectorAll('.lh-col-prints [data-name]')].map(i => i.dataset.name);
+    const thumb = name => `/assets/louvre/${name.toLowerCase()}-t.jpg`;
+    piece = el('div', 'dev-piece');
+    piece.innerHTML = `<header><b>标题旁的第 ${slot + 1} 张</b><button type="button" data-close aria-label="关闭">×</button></header>
+      <div class="dev-piece-photos"><p>点一张换上去（保存后「最近更新」变成今天）</p><div>${items().flatMap(item => item.photos.map(name => `<button type="button" data-pick="${esc(name)}" aria-pressed="${name === now[slot]}" title="${esc(item.title)}"><img src="${thumb(name)}" alt="" loading="lazy"></button>`)).join('')}</div></div>`;
+    piece.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-close')) return closePiece();
+      if (!b.dataset.pick) return;
+      const pile = [...now]; pile[slot] = b.dataset.pick;
+      try {
+        const out = await post('/admin/api/pile', { pile });
+        const col = getData().collection.collection; col.pile = out.pile; col.updated = out.updated;
+        closePiece(); const y = scrollY; rerender(); scrollTo(0, y); buildIndex(); scan();
+        say('已保存');
+      } catch (error) { say(`没存上：${error.message}`, true); }
+    });
+    piece.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closePiece(); } });
+    document.body.append(piece);
+  }
 
   // ---- the games page: click a game's poster (in the shelf, the top ten or on the stage) to set where it stands in
   // the default order, whether it is on the cover (the few the stage turns through) and in which place there, and

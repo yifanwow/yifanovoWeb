@@ -8,11 +8,11 @@
   "hint": "Welcome to my memory",
   "actions": [
    [
-    "评分留言",
+    "邀请制开放",
     "https://maps.app.goo.gl/aAxf4GDhaTcQ2bk76?g_st=ic"
    ],
    [
-    "关于这个家",
+    "欢迎来到我的家",
     "#about"
    ]
   ]
@@ -87,9 +87,9 @@
   "IMG_7813"
  ],
  "about": {
-  "cn": "关于这个家",
+  "cn": "欢迎来到我的家",
   "en": "About the Home",
-  "kicker": "My home",
+  "kicker": "Caer Fannos / 回忆的堡垒",
   "tabs": [
    {
     "id": "mymi",
@@ -97,7 +97,7 @@
     "en": "MyMi",
     "title": "这个家的另一位主人",
     "text": [
-     "全家唯一会自己走动的成员，欢迎抚摸。"
+     "小小买米，所向无敌，神秘超能力。"
     ],
     "photos": [
      "IMG_0770",
@@ -324,12 +324,17 @@
     ]
    }
   ],
-  "hint": "左右拖一拖，一格一格看"
+  "hint": "滑动查看更多",
+  "slogan": [
+   "WELCOME",
+   "TO MY",
+   "HOME."
+  ]
  },
  "collection": {
-  "cn": "收藏",
+  "cn": "个人收藏陈列",
   "en": "Collection",
-  "kicker": "柜子里、床上、桌角",
+  "kicker": "是回忆将情感具象",
   "lede": "/All with story",
   "filters": [
    [
@@ -374,21 +379,6 @@
     "cycle": false
    },
    {
-    "title": "全家福",
-    "note": "大部分成员都到齐了。",
-    "photos": [
-     "IMG_4135"
-    ],
-    "kind": "plush"
-   },
-   {
-    "title": "透明的龙",
-    "photos": [
-     "IMG_0801"
-    ],
-    "kind": "thing"
-   },
-   {
     "title": "早川秋",
     "from": "电锯人",
     "note": "Easy revenge",
@@ -399,48 +389,16 @@
     "size": "m"
    },
    {
-    "title": "史迪奇",
+    "title": "蕾塞",
+    "from": "电锯人",
+    "note": "我来教你你所不会的事。",
     "photos": [
-     "IMG_7436",
-     "IMG_7440"
+     "IMG_4872",
+     "IMG_4870",
+     "IMG_4871",
+     "IMG_4864"
     ],
-    "kind": "plush"
-   },
-   {
-    "title": "一根香蕉",
-    "note": "胶带贴在墙上。",
-    "photos": [
-     "IMG_6171"
-    ],
-    "kind": "thing"
-   },
-   {
-    "title": "艾斯",
-    "from": "海贼王",
-    "photos": [
-     "IMG_3476",
-     "IMG_3478"
-    ],
-    "kind": "figure",
-    "size": "l",
-    "note": "只愿不再失去重要的人"
-   },
-   {
-    "title": "姬丝秀忒",
-    "from": "物语系列",
-    "photos": [
-     "IMG_6717"
-    ],
-    "kind": "figure",
-    "size": "m",
-    "side": "right"
-   },
-   {
-    "title": "货架上的一排",
-    "photos": [
-     "IMG_6287"
-    ],
-    "kind": "plush"
+    "kind": "figure"
    },
    {
     "title": "Handshake",
@@ -450,41 +408,12 @@
     "kind": "thing"
    },
    {
-    "title": "蕾塞",
-    "from": "电锯人",
-    "note": "我来教你你不会的事。",
+    "title": "客厅",
     "photos": [
-     "IMG_4872",
-     "IMG_4870",
-     "IMG_4871",
-     "IMG_4864"
+     "IMG_1035",
+     "IMG_1036"
     ],
-    "kind": "figure",
-    "side": "right"
-   },
-   {
-    "title": "雏菊",
-    "photos": [
-     "IMG_6942"
-    ],
-    "kind": "plush"
-   },
-   {
-    "title": "画图",
-    "photos": [
-     "IMG_6861"
-    ],
-    "kind": "thing"
-   },
-   {
-    "title": "蕾塞 · 便服",
-    "from": "电锯人",
-    "photos": [
-     "IMG_8556",
-     "IMG_8555",
-     "IMG_8557"
-    ],
-    "kind": "figure",
+    "kind": "home",
     "size": "l"
    },
    {
@@ -499,6 +428,69 @@
     "kind": "figure"
    },
    {
+    "title": "史迪奇",
+    "photos": [
+     "IMG_7436",
+     "IMG_7440"
+    ],
+    "kind": "plush"
+   },
+   {
+    "title": "机械金鱼",
+    "photos": [
+     "IMG_0801"
+    ],
+    "kind": "thing"
+   },
+   {
+    "title": "唱片",
+    "photos": [
+     "IMG_5877"
+    ],
+    "kind": "home",
+    "size": "m",
+    "from": "电锯人",
+    "note": "Jane Doe"
+   },
+   {
+    "title": "全家福",
+    "note": "大部分成员都到齐了。",
+    "photos": [
+     "IMG_4135"
+    ],
+    "kind": "plush"
+   },
+   {
+    "title": "艾斯",
+    "from": "海贼王",
+    "photos": [
+     "IMG_3476",
+     "IMG_3478"
+    ],
+    "kind": "figure",
+    "size": "l",
+    "note": "只愿不再失去重要的人"
+   },
+   {
+    "title": "小玩偶们",
+    "photos": [
+     "IMG_6287"
+    ],
+    "kind": "plush",
+    "from": "Jellycat"
+   },
+   {
+    "title": "蕾塞 · 便服",
+    "from": "电锯人",
+    "photos": [
+     "IMG_8556",
+     "IMG_8555",
+     "IMG_8557"
+    ],
+    "kind": "figure",
+    "size": "l"
+   },
+   {
     "title": "红马上的黑猫",
     "photos": [
      "IMG_3990"
@@ -506,11 +498,12 @@
     "kind": "plush"
    },
    {
-    "title": "纸鹤",
+    "title": "折纸独角兽",
     "photos": [
      "IMG_4874"
     ],
-    "kind": "thing"
+    "kind": "thing",
+    "from": "银翼杀手"
    },
    {
     "title": "山治 · 红西装",
@@ -519,7 +512,8 @@
      "IMG_8720"
     ],
     "kind": "figure",
-    "size": "m"
+    "size": "m",
+    "note": "能够原谅女人谎言的——才是男人！"
    },
    {
     "title": "螃蟹和它的朋友们",
@@ -529,11 +523,37 @@
     "kind": "plush"
    },
    {
+    "title": "拆开的手柄",
+    "photos": [
+     "IMG_6997"
+    ],
+    "kind": "home"
+   },
+   {
+    "title": "来自小松同学的话",
+    "photos": [
+     "IMG_9563"
+    ],
+    "kind": "thing",
+    "size": "l",
+    "from": "松间月",
+    "note": "「希望饭饭幸福，快乐。」"
+   },
+   {
     "title": "透明的花",
     "photos": [
      "IMG_3867"
     ],
     "kind": "thing"
+   },
+   {
+    "title": "姬丝秀忒",
+    "from": "物语系列",
+    "photos": [
+     "IMG_6717"
+    ],
+    "kind": "figure",
+    "size": "l"
    },
    {
     "title": "山治",
@@ -542,29 +562,42 @@
      "IMG_8302",
      "IMG_8304"
     ],
-    "kind": "figure"
+    "kind": "figure",
+    "note": "我正好想要借个火。"
    },
    {
-    "title": "山治 · 恶魔风脚",
+    "title": "唱片机",
+    "photos": [
+     "IMG_8692"
+    ],
+    "kind": "home"
+   },
+   {
+    "title": "文斯莫克 · 山治",
     "from": "海贼王",
     "photos": [
      "IMG_8336"
     ],
-    "kind": "figure"
+    "kind": "figure",
+    "note": "人，最重要的是‘心’啊！"
    },
    {
     "title": "倒挂的蝙蝠",
     "photos": [
      "IMG_6964"
     ],
-    "kind": "plush"
+    "kind": "plush",
+    "from": "Jellycat",
+    "note": "倒挂金钩"
    },
    {
-    "title": "粉色的鸟",
+    "title": "乱",
     "photos": [
      "IMG_5414"
     ],
-    "kind": "thing"
+    "kind": "thing",
+    "from": "彼觉",
+    "note": "不肯被驯服。"
    },
    {
     "title": "小酒馆",
@@ -590,11 +623,30 @@
     "kind": "thing"
    },
    {
-    "title": "屋檐上的武士",
+    "title": "叶奈法",
     "photos": [
      "IMG_8236"
     ],
     "kind": "figure",
+    "size": "m",
+    "from": "巫师"
+   },
+   {
+    "title": "西部世界",
+    "from": "Funko Pop!",
+    "note": "电视里正好放着第一季。",
+    "photos": [
+     "IMG_4799"
+    ],
+    "kind": "figure",
+    "size": "m"
+   },
+   {
+    "title": "一束花",
+    "photos": [
+     "IMG_1930"
+    ],
+    "kind": "thing",
     "size": "m"
    },
    {
@@ -609,11 +661,19 @@
     "kind": "figure"
    },
    {
-    "title": "野餐",
+    "title": "小卡",
     "photos": [
-     "IMG_8596"
+     "IMG_7424"
     ],
-    "kind": "plush"
+    "kind": "thing"
+   },
+   {
+    "title": "窗前的画",
+    "photos": [
+     "IMG_4719"
+    ],
+    "kind": "home",
+    "size": "m"
    },
    {
     "title": "霓虹小猫",
@@ -623,20 +683,71 @@
     "kind": "thing"
    },
    {
-    "title": "西部世界",
-    "from": "Funko Pop!",
-    "note": "电视里正好放着第一季。",
+    "title": "一根香蕉",
+    "note": "胶带贴在墙上。",
     "photos": [
-     "IMG_4799"
-    ],
-    "kind": "figure"
-   },
-   {
-    "title": "小卡",
-    "photos": [
-     "IMG_7424"
+     "IMG_6171"
     ],
     "kind": "thing"
+   },
+   {
+    "title": "唱针落下",
+    "photos": [
+     "IMG_8695"
+    ],
+    "kind": "home",
+    "size": "m"
+   },
+   {
+    "title": "万圣节系列",
+    "photos": [
+     "IMG_6942"
+    ],
+    "kind": "plush",
+    "from": "Jellycat"
+   },
+   {
+    "title": "镜子",
+    "photos": [
+     "IMG_6861"
+    ],
+    "kind": "thing"
+   },
+   {
+    "title": "地毯上的买米",
+    "photos": [
+     "IMG_3167"
+    ],
+    "kind": "home"
+   },
+   {
+    "title": "清晨的窗",
+    "photos": [
+     "IMG_2425"
+    ],
+    "kind": "home"
+   },
+   {
+    "title": "买米",
+    "photos": [
+     "IMG_0770"
+    ],
+    "kind": "home",
+    "size": "m"
+   },
+   {
+    "title": "雪景",
+    "photos": [
+     "IMG_4106"
+    ],
+    "kind": "home"
+   },
+   {
+    "title": "午后的客厅",
+    "photos": [
+     "IMG_0645"
+    ],
+    "kind": "home"
    },
    {
     "title": "妮可·罗宾",
@@ -648,9 +759,17 @@
     "kind": "figure"
    },
    {
+    "title": "小煤球",
+    "photos": [
+     "IMG_8596"
+    ],
+    "kind": "figure",
+    "from": "千与千寻"
+   },
+   {
     "title": "小酒馆 · 全景",
     "from": "灵能百分百",
-    "note": "退后一步，整间店都在。",
+    "note": "平凡的幸福",
     "photos": [
      "IMG_8600"
     ],
@@ -658,21 +777,33 @@
     "size": "l"
    },
    {
-    "title": "画框里的女孩",
+    "title": "黑胶原声",
     "photos": [
-     "IMG_9563"
+     "IMG_7813"
     ],
-    "kind": "thing"
+    "kind": "home",
+    "from": "光与影：33号远征队"
    },
    {
-    "title": "一束花",
+    "title": "窗外",
     "photos": [
-     "IMG_1930"
+     "IMG_5125"
     ],
-    "kind": "thing"
+    "kind": "home"
    }
   ],
-  "featured": 12
+  "featured": 12,
+  "updated": "2026-12-13",
+  "slogan": [
+   "ALL",
+   "WITH",
+   "STORY."
+  ],
+  "pile": [
+   "IMG_4874",
+   "IMG_1930",
+   "IMG_8236"
+  ]
  },
  "photos": {
   "IMG_4135": [
@@ -724,8 +855,8 @@
    900
   ],
   "IMG_1036": [
-   506,
-   900
+   900,
+   506
   ],
   "IMG_5125": [
    506,
@@ -1016,7 +1147,7 @@
  "games": {
   "cn": "桌游",
   "en": "Board Games",
-  "kicker": "一张桌子，几个人，一整晚",
+  "kicker": "玩游戏就是要赢",
   "lede": "家里的桌游都在这里。点开一盒，看几个人玩、玩多久、怎么玩。",
   "filters": [
    [
@@ -1125,7 +1256,8 @@
     "level": 1,
     "style": [
      "骰子",
-     "竞速"
+     "竞速",
+     "运气"
     ],
     "pitch": "三十六位奇怪的选手，比四场赛跑。",
     "line": "起跑之后，什么都有可能。",
@@ -1139,7 +1271,7 @@
     "tone": "#3f2705",
     "scene": true,
     "stats": {
-     "easy": 4,
+     "easy": 5,
      "brain": 1,
      "fun": 5,
      "depth": 2,
@@ -1164,7 +1296,7 @@
      "聚会"
     ],
     "pitch": "把一张蟑螂递过去，说它是老鼠。",
-    "line": "真假之间，看谁先眨眼。",
+    "line": "真的吗，我不信。",
     "rules": [
      "把一张牌扣着递给别人，同时说出它是什么动物，真话假话都行。",
      "接牌的人要么判断你说的是真是假，要么偷看后继续传给下一个人。",
@@ -1196,11 +1328,12 @@
     ],
     "level": 1,
     "style": [
-     "押运气",
-     "派对"
+     "运气",
+     "派对",
+     "赌怪"
     ],
     "pitch": "再翻一张？还是收手？",
-    "line": "在贪心与收手之间，相信直觉。",
+    "line": "赌到最后，应有尽有。",
     "rules": [
      "每轮大家轮流从牌堆翻牌放到自己面前，数字加起来就是你这轮的分。",
      "可以随时收手保住分数。",
@@ -1220,14 +1353,14 @@
    },
    {
     "id": "quoridorpac",
-    "name": "步步为营 · 吃豆人版",
+    "name": "步步为营",
     "en": "Quoridor Pac-Man",
     "players": [
      2,
      4
     ],
     "time": [
-     10,
+     5,
      15
     ],
     "level": 2,
@@ -1557,7 +1690,8 @@
     "level": 3,
     "style": [
      "身份",
-     "卡牌"
+     "卡牌",
+     "合作"
     ],
     "pitch": "主公、忠臣、反贼、内奸。",
     "line": "一局之间，各有谋算。",
@@ -1765,7 +1899,7 @@
    },
    {
     "id": "avalon",
-    "name": "阿瓦隆 · 赛博朋克版",
+    "name": "阿瓦隆 · 赛博版",
     "en": "The Resistance: Avalon",
     "players": [
      5,
@@ -1794,7 +1928,7 @@
     "stats": {
      "easy": 3,
      "brain": 4,
-     "fun": 4,
+     "fun": 3,
      "depth": 4,
      "talk": 5
     }
@@ -2139,7 +2273,7 @@
   ],
   "rails": [
    {
-    "title": "家里最常开的十盒",
+    "title": "Top 10 Board Game",
     "en": "Top 10 at Home",
     "top": true,
     "home": true,
@@ -2196,21 +2330,21 @@
  },
  "devices": {
   "kicker": "Live · 家里",
-  "title": "家里的设备",
+  "title": "科技与生活",
   "en": "In the House",
-  "lede": "家里几样会动的东西，有的还能从这里摆弄。",
+  "lede": "一起探索如何让科技使生活更加美好。",
   "items": [
    {
     "id": "board",
     "where": "01 · 客厅",
     "title": "公示牌",
     "en": "The Board",
-    "lede": "客厅墙上那块翻牌屏，此刻正翻着这几个字。",
+    "lede": "不错过每一次重要信息。",
     "uses": [
      {
       "tiles": "YF_12",
       "title": "桌游计分",
-      "note": "朋友来玩桌游的晚上，它就是积分榜，最后翻出赢家的名字。"
+      "note": "桌游之夜，它就是积分榜，一起揭晓赢家的名字。"
      },
      {
       "tiles": "PLAY",
@@ -2220,7 +2354,7 @@
      {
       "tiles": "HI_y",
       "title": "每日留言",
-      "note": "每天自动换上新的一句：日子、天气，或者想说的话。"
+      "note": "出门归家，皆能自动展示想说的话。"
      }
     ],
     "go": "写点什么 · 记一局分"
@@ -2230,22 +2364,22 @@
     "where": "02 · 全屋",
     "title": "灯光同步",
     "en": "Lights in Sync",
-    "lede": "两个灯光桥连着全屋二十盏灯，跟着电影和音乐一起变色、一起呼吸。",
+    "lede": "全屋的灯光系统，跟着电影和音乐改变、一起呼吸。",
     "uses": [
      {
       "icon": "film",
       "title": "跟着画面",
-      "note": "电影里是什么颜色，屋子就是什么颜色。"
+      "note": "全屋灯光智能响应，一切皆身临其境。"
      },
      {
       "icon": "music",
       "title": "跟着音乐",
-      "note": "鼓点落下，二十盏灯一起亮。"
+      "note": "音乐响起，整屋的灯随着节奏轻轻起伏。"
      },
      {
-      "icon": "sync",
-      "title": "全屋一拍",
-      "note": "客厅、餐厅、卧室、书房，不差一拍。"
+      "icon": "mesh",
+      "title": "多桥协同",
+      "note": "分区接管、彼此配合，无延迟实时渲染。"
      }
     ]
    },
@@ -2254,16 +2388,16 @@
     "where": "03 · 随身",
     "title": "震动反馈",
     "en": "Haptic Vest",
-    "lede": "看电影或听歌时穿上这件背心，低音和爆炸声会落在身上。",
+    "lede": "不仅仅看见画面，而是走进画面。",
     "uses": [
      {
       "icon": "dsp",
       "title": "DSP 预处理",
-      "note": "声音先经过专门的 DSP，拆出低频和节奏，再变成震动。"
+      "note": "独立滤波设备，拆出重点节奏。"
      },
      {
       "icon": "wireless",
-      "title": "无线",
+      "title": "无拘无束",
       "note": "不用连线，沙发上、地毯上，坐在哪里都行。"
      },
      {
@@ -2273,7 +2407,12 @@
      }
     ]
    }
+  ],
+  "slogan": [
+   "MAKE",
+   "LIFE",
+   "BETTER"
   ]
  },
- "end": "欢迎下次光临"
+ "end": "离开的人有回来的故事。"
 }

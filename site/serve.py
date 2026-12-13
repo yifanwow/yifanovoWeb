@@ -14,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 import argparse
+import datetime
 import json
 import os
 import re
@@ -84,7 +85,7 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path.startswith('/api/board'):
             return self.board('POST')
-        if url.path not in {'/admin/api/collection', '/admin/api/photo', '/admin/api/games', '/admin/api/text'}:
+        if url.path not in {'/admin/api/collection', '/admin/api/photo', '/admin/api/games', '/admin/api/text', '/admin/api/pile'}:
             return self.reply(404, {'error': 'not found'})
         if not self.trusted():
             return self.reply(403, {'error': 'forbidden'})
@@ -96,6 +97,8 @@ class Handler(SimpleHTTPRequestHandler):
             with LOCK:
                 if url.path == '/admin/api/collection':
                     return self.reply(200, save_items(json.loads(body)))
+                if url.path == '/admin/api/pile':
+                    return self.reply(200, save_pile(json.loads(body)))
                 if url.path == '/admin/api/games':
                     return self.reply(200, save_games(json.loads(body)))
                 if url.path == '/admin/api/text':
@@ -128,6 +131,8 @@ def save_items(items):
         if 'focus' in piece and not re.fullmatch(r'\d{1,3}% \d{1,3}%', str(piece['focus'])):
             raise ValueError(f'bad focus in {piece.get("title", "a piece")}')
         clean.append(piece)
+    if clean != data['collection'].get('items'):
+        data['collection']['updated'] = datetime.date.today().isoformat()  # shown as 最近更新 by the title
     data['collection']['items'] = clean
     photos.save(data)
     return {'ok': True, 'count': len(clean)}
@@ -209,6 +214,19 @@ def save_games(body):
 
 
 TEXT_FILES = {'content': ROOT / 'content.json', 'collection': photos.DATA}
+
+
+def save_pile(body):
+    """The three photos lying beside the collection's title (developer mode: click one of them to change it)."""
+    pile = body.get('pile') if isinstance(body, dict) else None
+    data = json.loads(photos.DATA.read_text())
+    known = {p for item in data['collection']['items'] for p in item['photos']}
+    if not isinstance(pile, list) or not 1 <= len(pile) <= 3 or not all(isinstance(p, str) and p in known for p in pile):
+        raise ValueError('expected {pile: [up to three photos of the collection]}')
+    data['collection']['pile'] = pile
+    data['collection']['updated'] = datetime.date.today().isoformat()
+    photos.save(data)
+    return {'pile': pile, 'updated': data['collection']['updated']}
 
 
 def save_text(body):

@@ -120,73 +120,117 @@
 /* everything that moves stops while the card is off screen */
 .lh-dv:not(.is-live) *, .lh-dv:not(.is-live) { animation-play-state:paused !important; }
 
-/* 灯光同步: the flat, its walls a warm grey, its floors dark oak and tile; the light the lamps' colour */
-.lh-dv--lights { animation:dv-hue 18s linear infinite; }
-@keyframes dv-hue { 0%, 100% { --lc:#ffb35c; } 20% { --lc:#ff5a7a; } 40% { --lc:#8b6bff; } 60% { --lc:#35c4ff; } 80% { --lc:#5fe0a6; } }
-.dv-plan .dv-b .dv-t { fill:#4a4b50; } .dv-plan .dv-b .dv-f { fill:#2e2f33; } .dv-plan .dv-b .dv-r { fill:#232427; }
-.dv-plan .dv-b polygon { stroke:#00000066; stroke-width:.6; stroke-linejoin:round; }
-.dv-plan .is-wall .dv-t { fill:#6b6a68; } .dv-plan .is-wall .dv-f { fill:#3c3c3e; } .dv-plan .is-wall .dv-r { fill:#2c2c2f; }
-.dv-plan .is-slab .dv-t { fill:none; } .dv-plan .is-slab .dv-f { fill:#18181b; } .dv-plan .is-slab .dv-r { fill:#111114; }
-.dv-plan .is-soft .dv-t { fill:#55575f; } .dv-plan .is-soft .dv-f { fill:#3a3c42; } .dv-plan .is-soft .dv-r { fill:#2c2d32; }
-.dv-plan .is-pillow .dv-t { fill:#8a8780; } .dv-plan .is-pillow .dv-f { fill:#5d5b56; }
-.dv-plan .is-wood .dv-t { fill:#5a4636; } .dv-plan .is-wood .dv-f { fill:#3f3126; } .dv-plan .is-wood .dv-r { fill:#30251d; }
-.dv-plan .is-counter .dv-t { fill:#77767a; }
-.dv-floor { stroke:#00000080; stroke-width:.8; }
-.dv-floor.is-oak { fill:#2a231d; } .dv-floor.is-tile { fill:#26272a; }
-.dv-seams { fill:none; stroke:#ffffff0c; stroke-width:.7; }
-.dv-room { font-size:9px; letter-spacing:.4em; fill:#ffffff36; text-anchor:middle; }
-/* the screen: the colour comes from it */
-.dv-tv { fill:var(--lc); stroke:#000; stroke-width:1.2; filter:brightness(.8) saturate(1.2); animation:dv-hue 18s linear infinite, dv-film 3.2s steps(1) infinite; }
-.dv-tv-glow { fill:var(--lc); filter:blur(12px); opacity:.65; animation:dv-hue 18s linear infinite; }
-@keyframes dv-film { 0% { opacity:1; } 31% { opacity:.82; } 47% { opacity:.95; } 72% { opacity:.76; } 86% { opacity:.9; } }
-/* each lamp takes the screen's colour a moment after it, the farther the later, and they beat together */
-.dv-pool, .dv-lamp { animation:dv-hue 18s linear infinite, dv-beat .9s cubic-bezier(.3, 0, .4, 1) infinite; animation-delay:calc(var(--k) * .16s - 18s), 0s; }
-.dv-pools { mix-blend-mode:screen; }
-.dv-pool { fill:var(--lc); mask:url(#dv-pool-m); opacity:.7; }
-.dv-lamp line { stroke:#ffffff2a; stroke-width:.8; }
-.dv-halo { fill:var(--lc); mask:url(#dv-halo-m); }
-.dv-bulb { fill:color-mix(in srgb, var(--lc) 40%, #fff); }
-@keyframes dv-beat { 0% { opacity:1; } 18% { opacity:.62; } 100% { opacity:.5; } }
-.dv-pool { animation-name:dv-hue, dv-beat-pool; }
-@keyframes dv-beat-pool { 0% { opacity:.95; } 22% { opacity:.62; } 100% { opacity:.55; } }
+/* 灯光同步: the living room. The strip round the back of the TV takes the picture's colours and runs them slowly round
+   the screen; the rest of the house's lights (console, coffee table, sofa, the corner lamp, the cove) follow a moment
+   later. --d is where in the colour cycle each one is. Soft: the colours drift and the light breathes, nothing flashes. */
+.lh-dv--lights { animation:dv-hue 30s linear infinite; animation-delay:-4.5s; }
+@keyframes dv-hue { 0%, 100% { --lc:#ffb35c; } 20% { --lc:#ff6f86; } 40% { --lc:#9277ff; } 60% { --lc:#45b6ff; } 80% { --lc:#4fd6a2; } }
+.dv-lit, .dv-b.is-bar { animation:dv-hue 30s linear infinite; animation-delay:calc(var(--d) * -30s); }
+.dv-stop { stop-color:var(--lc); animation:dv-hue 30s linear infinite; animation-delay:calc(var(--d) * -30s); }
+.dv-walls-lit, .dv-floor-lit { mix-blend-mode:screen; animation:dv-breath 9s ease-in-out infinite; }
+.dv-floor-lit { animation-delay:-3s; }
+@keyframes dv-breath { 0%, 100% { opacity:.8; } 50% { opacity:1; } }
+.dv-room .dv-b polygon { stroke:#00000059; stroke-width:.6; stroke-linejoin:round; }
+.dv-room .is-slab .dv-t { fill:none; } .dv-room .is-slab .dv-f { fill:#17171a; } .dv-room .is-slab .dv-r { fill:#101012; }
+.dv-room .dv-floor { fill:#221d19; }
+.dv-room .dv-seams { fill:none; stroke:#ffffff09; stroke-width:.7; }
+.dv-room .dv-wall { stroke:#00000066; stroke-width:.6; }
+.dv-room .dv-wall.is-r { fill:#29282c; } .dv-room .dv-wall.is-l { fill:#212024; }
+.dv-room .dv-cap { fill:#3b3a3f; } .dv-room .dv-cap.is-end { fill:#18181b; }
+.dv-room .dv-skirt { fill:none; stroke:#ffffff12; stroke-width:1; }
+/* the light */
+.dv-lit { fill:var(--lc); }
+.is-ring .dv-lit { opacity:.95; }
+.dv-lit.is-wash { opacity:.42; }
+.dv-lit.is-cove { fill:none; stroke:var(--lc); stroke-width:9; opacity:.6; }
+.dv-lit.is-cove-line { fill:none; stroke:color-mix(in srgb, var(--lc) 45%, #fff); stroke-width:1.3; opacity:.85; }
+.dv-lit.is-pool { opacity:.5; } .dv-lit.is-pool.is-small { opacity:.4; }
+.dv-lit.is-strip { fill:none; stroke:color-mix(in srgb, var(--lc) 60%, #fff); stroke-width:2.2; stroke-linecap:round; }
+.dv-room .is-bar .dv-f { fill:color-mix(in srgb, var(--lc) 55%, #fff); } .dv-room .is-bar .dv-r { fill:color-mix(in srgb, var(--lc) 75%, #000); } .dv-room .is-bar .dv-t { fill:#fff; }
+.dv-room .is-bar polygon { stroke:none; }
+.dv-room .dv-base { fill:#2b2b2f; stroke:#00000080; }
+/* the things in the room */
+.dv-room .dv-rug { fill:#2b282e; } .dv-room .dv-rug-edge { fill:none; stroke:#ffffff10; stroke-width:.8; }
+.dv-room .is-wood .dv-t { fill:#4e3d2f; } .dv-room .is-wood .dv-f { fill:#3a2d23; } .dv-room .is-wood .dv-r { fill:#2c221b; }
+.dv-room .dv-drawers { fill:none; stroke:#00000070; stroke-width:.8; }
+.dv-room .is-bar-dark .dv-t { fill:#28292d; } .dv-room .is-bar-dark .dv-f { fill:#18191c; } .dv-room .is-bar-dark .dv-r { fill:#121315; }
+.dv-room .is-hub .dv-t { fill:#ebe7de; } .dv-room .is-hub .dv-f { fill:#bdb8ae; } .dv-room .is-hub .dv-r { fill:#a29d94; }
+.dv-room .dv-hub-led { fill:#8ff0bd; animation:dv-hub 2.4s ease-in-out infinite; }
+@keyframes dv-hub { 0%, 100% { opacity:.35; } 12% { opacity:1; } 30% { opacity:.35; } }
+.dv-room .dv-mesh { fill:none; stroke:#8ff0bd; stroke-width:1; stroke-dasharray:2 6; opacity:.3; animation:dv-dash 1.8s linear infinite; }
+.dv-room .is-tv .dv-t { fill:#1b1b1e; } .dv-room .is-tv .dv-f { fill:#0c0c0e; } .dv-room .is-tv .dv-r { fill:#141417; }
+.dv-room .dv-screen { fill:url(#dv-scr-g); filter:saturate(.9) brightness(.92); }
+.dv-room .dv-sun { fill:#fff; opacity:.5; }
+.dv-room .dv-hill { fill:#07070a; opacity:.62; } .dv-room .dv-hill.is-far { opacity:.32; }
+.dv-room .dv-figure { stroke:#07070a; stroke-width:1.6; opacity:.7; } .dv-room .dv-figure-h { fill:#07070a; opacity:.7; }
+.dv-room .dv-screen-shade { fill:url(#dv-scr-v); }
+.dv-room .dv-glass { fill:url(#dv-glass-g); }
+.dv-room .is-plinth .dv-t { fill:#1c1c1f; } .dv-room .is-plinth .dv-f { fill:#141416; } .dv-room .is-plinth .dv-r { fill:#0f0f11; }
+.dv-room .is-book .dv-t { fill:#8a3d33; } .dv-room .is-book .dv-f { fill:#5d2922; } .dv-room .is-book .dv-r { fill:#4a201b; }
+.dv-room .is-cup .dv-t { fill:#dcd8cf; } .dv-room .is-cup .dv-f { fill:#b9b4ab; } .dv-room .is-cup .dv-r { fill:#9f9a91; }
+.dv-room .is-soft .dv-t { fill:#4b4d54; } .dv-room .is-soft .dv-f { fill:#393b41; } .dv-room .is-soft .dv-r { fill:#2d2e33; }
+.dv-room .is-cushion .dv-t { fill:#585a62; } .dv-room .is-cushion .dv-f { fill:#45474e; } .dv-room .is-cushion .dv-r { fill:#37383e; }
 /* under it, the music, as bars */
 .lh-dv-eq { position:relative; display:flex; align-items:center; gap:14px; max-width:460px; margin:6px auto 0; font-size:10px; letter-spacing:.26em; color:var(--muted); }
 .lh-dv-eq > span:first-child { color:var(--lc); }
 .lh-dv-eq i { flex:1; display:flex; align-items:flex-end; gap:3px; height:22px; }
-.lh-dv-eq b { flex:1; height:calc(var(--h) * 100%); border-radius:1px; background:var(--lc); opacity:.75; transform-origin:bottom; animation:dv-eq .9s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
+.lh-dv-eq b { flex:1; height:calc(var(--h) * 100%); border-radius:1px; background:var(--lc); opacity:.75; transform-origin:bottom; animation:dv-eq 1.6s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.23s); }
 @keyframes dv-eq { 0% { transform:scaleY(.25); } 100% { transform:scaleY(1); } }
 
-/* 震动反馈: the vest; its motors pulse out from the chest, two beats like a heart, when the DSP's light does */
+/* 震动反馈: the vest, an armoured shell; its sixteen motors pulse out from the core on the sternum, two beats like a
+   heart, when the DSP's light does; a rim of light round it in the motors' colour */
 .lh-dv--vest { --lc:#ff7a4d; }
 .dv-vest text { font:500 10px/1 Arial, 'Helvetica Neue', sans-serif; letter-spacing:.22em; fill:#ffffff55; }
-.dv-scope { fill:#121316; stroke:#ffffff1a; }
+.dv-scope { fill:#101114; stroke:#ffffff1f; }
+.dv-grid path { stroke:#ffffff0a; stroke-width:.8; }
 .dv-wave { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linejoin:round; animation:dv-scroll 2.4s linear infinite; }
+.dv-wave.is-glow { stroke:var(--lc); stroke-width:5; opacity:.25; filter:url(#dv-glow-f); }
 @keyframes dv-scroll { from { transform:translate(30px, 170px); } to { transform:translate(-110px, 170px); } }
 .dv-flow { fill:none; stroke:#ffffff30; stroke-width:1.2; stroke-dasharray:3 5; animation:dv-dash 1s linear infinite; }
 @keyframes dv-dash { to { stroke-dashoffset:-16; } }
-.dv-pins rect { fill:#8f8a80; }
-.dv-die { fill:#1f2024; stroke:#ffffff26; }
-.dv-die-in { fill:#2a2b30; stroke:#ffffff12; }
+.dv-pins rect { fill:#9a948a; }
+.dv-die { fill:url(#dv-die-g); stroke:#ffffff2a; }
+.dv-die-in { fill:#25262b; stroke:#ffffff14; }
+.dv-die-mark { fill:none; stroke:#ffffff40; stroke-width:1; }
 .dv-chip text { font-size:13px; letter-spacing:.18em; fill:#e8e2d6; text-anchor:middle; }
 .dv-vest .dv-cap { text-anchor:middle; letter-spacing:.3em; }
 .dv-chip-led { fill:var(--lc); animation:dv-heart 1.6s ease-out infinite; }
 .dv-air path { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; opacity:.2; animation:dv-air 1.6s ease-out infinite; }
 .dv-air path:nth-child(2) { animation-delay:.12s; } .dv-air path:nth-child(3) { animation-delay:.24s; }
 @keyframes dv-air { 0%, 100% { opacity:.18; } 14% { opacity:.95; } 40% { opacity:.18; } }
-.dv-shadow { fill:#000; opacity:.5; filter:blur(6px); }
+.dv-floorglow { fill:var(--lc); opacity:.16; filter:url(#dv-rim-f); animation:dv-glowbeat 1.6s ease-out infinite; }
+@keyframes dv-glowbeat { 0%, 100% { opacity:.1; } 6% { opacity:.26; } 16% { opacity:.12; } 24% { opacity:.22; } 40% { opacity:.1; } }
+.dv-shadow { fill:#000; opacity:.6; filter:blur(5px); }
 .dv-body { transform-box:fill-box; transform-origin:50% 100%; animation:dv-breathe 6s ease-in-out infinite; }
 @keyframes dv-breathe { 50% { transform:translateY(-4px); } }
-.dv-cloth { fill:url(#dv-fab); stroke:#4a4d56; stroke-width:1.2; }
-.dv-shade { fill:url(#dv-fab-side); }
+.dv-rim path { fill:none; stroke:var(--lc); stroke-width:3; opacity:.38; }
+.dv-shell { fill:url(#dv-shell-g); stroke:#4b4e58; stroke-width:1; stroke-linejoin:round; }
+.dv-rip { fill:url(#dv-rip-p); }
+.dv-side { fill:#0d0e11; stroke:#00000099; }
+.dv-vent { fill:none; stroke:#ffffff14; stroke-width:1.2; stroke-linecap:round; }
+.dv-pad { fill:url(#dv-pad-g); stroke:#00000099; filter:url(#dv-lift); }
+.dv-quilt { stroke:#00000080; stroke-width:1; }
+.dv-plate { fill:url(#dv-plate-g); stroke:#0a0a0c; stroke-width:1; filter:url(#dv-lift); }
+.dv-bevel { fill:none; stroke:#ffffff38; stroke-width:1; stroke-linecap:round; }
+.dv-seam-lit { fill:none; stroke:var(--lc); stroke-width:1.4; stroke-linecap:round; opacity:.55; animation:dv-node 1.6s ease-out infinite; animation-delay:.1s; }
+.dv-belt { fill:#0f1013; stroke:#00000099; }
 .dv-stitch { fill:none; stroke:#ffffff26; stroke-width:1; stroke-dasharray:2.5 3; }
-.dv-seam { fill:none; stroke:#00000088; stroke-width:1.4; }
-.dv-zip { stroke:#5a5c63; stroke-width:3; stroke-dasharray:1.4 1.6; }
-.dv-buckle { fill:#3a3c42; stroke:#ffffff22; }
-.dv-pack { fill:#2a2c31; stroke:#ffffff20; }
-.dv-pack-led { fill:var(--lc); animation:dv-heart 1.6s ease-out infinite; }
-.dv-pad { fill:#2b2d33; stroke:#00000099; }
+.dv-strap rect { fill:#26282e; stroke:#ffffff1c; } .dv-strap .dv-buckle-in { fill:#5d606a; stroke:none; }
+.dv-trace { fill:none; stroke:var(--lc); stroke-width:1; opacity:.35; stroke-dasharray:3 4; animation:dv-dash 1.2s linear infinite reverse; }
+.dv-hex { fill:#121317; stroke:#ffffff2e; stroke-width:1; }
+.dv-hex-in { fill:#1d1e23; stroke:#00000099; }
 .dv-led { fill:var(--lc); opacity:.25; animation:dv-node 1.6s ease-out infinite; animation-delay:calc(var(--k) * .07s); }
 .dv-ring { fill:none; stroke:var(--lc); stroke-width:1.4; opacity:0; transform-box:fill-box; transform-origin:center; animation:dv-ring 1.6s ease-out infinite; animation-delay:calc(var(--k) * .07s); }
+.dv-spine { fill:url(#dv-spine-g); stroke:#00000099; }
+.dv-zip { stroke:#4c4e56; stroke-width:3; stroke-dasharray:1.2 1.6; }
+.dv-pipe { fill:none; stroke:#5d606a; stroke-width:2.4; stroke-linecap:round; }
+.dv-spine-lit { fill:none; stroke:var(--lc); stroke-width:1.6; stroke-dasharray:10 14; opacity:.75; animation:dv-dash-down 1.6s linear infinite; }
+@keyframes dv-dash-down { to { stroke-dashoffset:-24; } }
+.dv-core-halo { fill:var(--lc); opacity:.3; filter:url(#dv-rim-f); animation:dv-heart 1.6s ease-out infinite; }
+.dv-core { fill:#0e0f12; stroke:#ffffff40; stroke-width:1.2; }
+.dv-core-ring { fill:none; stroke:var(--lc); stroke-width:2; stroke-dasharray:7 3.5; transform-box:fill-box; transform-origin:center; animation:dv-spin 8s linear infinite; }
+@keyframes dv-spin { to { transform:rotate(360deg); } }
+.dv-core-in { fill:color-mix(in srgb, var(--lc) 70%, #fff); animation:dv-heart 1.6s ease-out infinite; }
 @keyframes dv-heart { 0%, 100% { opacity:.3; } 6% { opacity:1; } 16% { opacity:.35; } 24% { opacity:.95; } 40% { opacity:.3; } }
 @keyframes dv-node { 0%, 100% { opacity:.22; } 6% { opacity:1; } 16% { opacity:.3; } 24% { opacity:.9; } 42% { opacity:.22; } }
 @keyframes dv-ring { 0% { opacity:0; transform:scale(.6); } 6% { opacity:.8; transform:scale(.8); } 30% { opacity:0; transform:scale(2.1); } 100% { opacity:0; transform:scale(2.1); } }
@@ -198,12 +242,12 @@
 }
 @media (max-width:900px) {
   .lh-dv-scene { padding:6% 0 4%; }
-  .lh-dv--vest .lh-dv-model { margin:0 -6%; }
+  .lh-dv--vest .lh-dv-model { margin:0 -3% 0 -7%; }
   .lh-dv--lights .lh-dv-model { margin:0 -5%; }
   .dv-vest text { font-size:15px; }
   .dv-chip text { font-size:16px; }
-  .dv-legend text { font-size:27px; }
-  .dv-legend { transform:translateX(-16px); }
+  .dv-legend text { font-size:22px; }
+  .dv-legend { transform:translateX(-6px); }
   .dv-legend text.is-small { font-size:14px; letter-spacing:.12em; }
 }
 
@@ -213,7 +257,7 @@
    controls on the right. iPad: one column, the players in two columns of cards. Phone: one column, a bar at the
    bottom to send. */
 .theme-home.is-board main { width:100%; max-width:none; }
-.vbp { --accent:#cdf553; --ambient:#20271b; --sans:Arial, 'Helvetica Neue', 'PingFang SC', 'Microsoft Yahei', sans-serif; --cn:'Yifanovo Serif', 'Songti SC', 'STSong', serif; --ease:cubic-bezier(.22, .68, 0, 1.02); --pad:4.1%;
+.vbp { --accent:#cdf553; --ambient:#20271b; --sans:Arial, 'Helvetica Neue', 'PingFang SC', 'Microsoft Yahei', sans-serif; --cn:'Yifanovo Serif', 'Songti SC', 'STSong', serif; --ease:cubic-bezier(.22, .68, 0, 1.02); --pad:var(--e);
   position:relative; color:var(--ink); font:14px/1.6 var(--sans); -webkit-font-smoothing:antialiased; }
 .vbp *, .vbp *::before, .vbp *::after { box-sizing:border-box; }
 .vbp button, .vbp [role=tab] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
@@ -221,15 +265,14 @@
 .vbp::before { content:''; position:fixed; left:0; right:0; top:0; height:100vh; height:100lvh; z-index:0; pointer-events:none; background:radial-gradient(56% 52% at 24% 34%, var(--ambient), transparent 72%); opacity:.9; transition:background 1s; }
 .vbp .lh-ambient { display:none; }
 
-/* the line under the site's header: the way back, where this is, the games */
-.vbp-mast { position:relative; z-index:1; margin:0 var(--pad); height:56px; display:flex; align-items:center; gap:40px; border-bottom:1px solid var(--line); font-size:14px; }
+/* the line under the site's header (its size and type are games.css's, shared with the games page): the way back, where this is, the games */
 .vbp-mast a { display:inline-flex; gap:10px; align-items:center; color:var(--muted); text-decoration:none; transition:color .4s; }
 .vbp-mast a:hover { color:var(--accent); }
 .vbp-mast-label { margin-left:auto; letter-spacing:.07em; color:var(--muted); }
-.vbp-mast .vbp-mast-go { gap:18px; color:var(--ink); }
-.vbp-mast-go span { font-size:20px; font-weight:300; }
+.vbp-mast .vbp-mast-go { color:var(--ink); }
+.vbp-mast-go span { font-size:14px; }
 
-.vbp-main { position:relative; z-index:1; max-width:1800px; margin:0 auto; padding:clamp(30px, 5svh, 64px) var(--pad) 120px; }
+.vbp-main { position:relative; z-index:1; padding:clamp(30px, 5svh, 64px) var(--pad) 120px; }
 .vbp-head { display:grid; grid-template-columns:auto 1fr; align-items:end; gap:22px 5%; margin-bottom:clamp(30px, 5svh, 54px); }
 .vbp-eyebrow { grid-column:1 / -1; margin:0; font-size:12px; font-weight:500; letter-spacing:.15em; }
 .vbp-eyebrow i { display:inline-block; width:24px; height:1px; margin-right:13px; vertical-align:middle; background:var(--accent); transition:background .6s; }
@@ -438,7 +481,6 @@
 
 /* iPad and phone: one column; while keeping score the board stays pinned at the top, so a change shows as it's made */
 @media (max-width:1099px) {
-  .vbp { --pad:40px; }
   .vbp-main { display:flex; flex-direction:column; padding:28px var(--pad) 40px; }
   .vbp-layout, .vbp-side, .vbp-controls { display:contents; }
   .vbp-head { order:0; } .vbp-now { order:1; margin-bottom:28px; } .vbp-tabs { order:2; } .vbp-preview { order:3; margin-bottom:22px; } .vbp-gamecard { order:4; margin-bottom:8px; padding:16px 0; border-bottom:1px solid var(--line); }
@@ -473,8 +515,7 @@
 }
 /* phone */
 @media (max-width:699px) {
-  .vbp { --pad:22px; }
-  .vbp-mast { gap:20px; height:50px; font-size:13px; }
+  .vbp-mast { gap:20px; }
   .vbp-mast-label { display:none; }
   .vbp-mast .vbp-mast-go { margin-left:auto; }
   .vbp-main { padding-top:24px; }
@@ -514,4 +555,51 @@
 @media (prefers-reduced-motion: reduce) {
   .vb-cell.is-flip, .lh-vb-meta i, .vbp-players li.is-bump .vbp-score input, .lh-vb .lh-vb-frame, .lh-vb-sheen:after { animation:none !important; }
   .lh-vb-frame, .lh-vb-uses li { transition:none; }
+}
+
+/* The models in 3D (devices3d.js): a canvas over the drawing, which stays (hidden) for its size */
+.lh-dv-gl { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.lh-dv--vest .lh-dv-gl { inset:-6% auto -6% 37%; width:54%; height:112%; }
+.lh-dv--lights.is-3d .dv-room { visibility:hidden; }
+.lh-dv--lights.is-3d { animation:none; }
+.lh-dv--vest.is-3d .dv-body, .lh-dv--vest.is-3d .dv-shadow, .lh-dv--vest.is-3d .dv-floorglow { display:none; }
+.lh-dv-gl { opacity:0; transition:opacity .6s ease; } .lh-dv.is-3d .lh-dv-gl { opacity:1; }
+
+/* The devices in a row, one card at a time, swiped (or the arrows, or a dot); the next one shows at the edge */
+.lh-devices-list { display:flex; align-items:stretch; gap:24px; max-width:none; margin:0 calc(-1 * var(--edge)); padding:0 max(var(--edge), calc((100% - 1240px) / 2)) 4px;
+  overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scroll-padding:0 max(var(--edge), calc((100% - 1240px) / 2)); scrollbar-width:none; }
+.lh-devices-list::-webkit-scrollbar { display:none; }
+/* room after the last card, so it too can come to the start */
+.lh-devices-list::after { content:''; flex:0 0 40px; }
+.lh-devices-list > .lh-vb { flex:0 0 min(1240px, calc(100% - 64px)); scroll-snap-align:start; scroll-snap-stop:always; }
+.lh-devices-foot { position:relative; display:flex; align-items:center; justify-content:center; max-width:1240px; margin:22px auto 0; min-height:40px; }
+.lh-devices-dots { display:flex; justify-content:center; gap:8px; }
+.lh-devices-dots button { width:6px; height:6px; padding:0; border:0; border-radius:99px; background:#ffffff30; cursor:pointer; transition:width .4s var(--ease, ease), background .4s; }
+.lh-devices-dots button.is-on { width:22px; background:var(--accent); }
+.lh-devices-nav { position:absolute; right:0; top:50%; translate:0 -50%; display:flex; gap:10px; margin:0; }
+.lh-devices-nav button { width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:none; color:#cfcbd6; font-size:14px; transition:color .4s, border-color .4s, opacity .4s; }
+.lh-devices-nav button:hover:not(:disabled) { color:var(--accent); border-color:var(--accent); }
+.lh-devices-nav button:disabled { opacity:.3; cursor:default; }
+@media (max-width:700px) {
+  .lh-devices-list { gap:12px; }
+  .lh-devices-list::after { flex-basis:14px; }
+  .lh-devices-list > .lh-vb { flex-basis:calc(100% - 26px); }
+  .lh-devices-foot { margin-top:16px; min-height:0; }
+  .lh-devices-nav { display:none; }
+}
+
+/* In the row (a phone), every card's words start at the top, and the drawings take the same room, so the cards line up */
+@media (max-width:900px) {
+  .lh-devices-list > .lh-vb { display:flex; flex-direction:column; align-items:stretch; }
+  .lh-devices-list .lh-vb-frame { width:100%; }
+  /* the list under the drawing fills what is left of the card, its rows sharing the room evenly */
+  .lh-devices-list .lh-vb-uses { flex:1 1 auto; display:flex; flex-direction:column; }
+  .lh-devices-list .lh-vb-uses li { flex:1 1 auto; align-content:center; }
+  .lh-devices-list .lh-vb-lede { min-height:calc(3 * 2em); }
+  .lh-devices-list .lh-vb-scene, .lh-devices-list .lh-dv-scene { display:flex; flex-direction:column; justify-content:center; min-height:calc(var(--cardw, 100vw) * 1.01); }
+  .lh-devices-list { --cardw:calc(100vw - 2 * var(--edge) - 64px); }
+  .lh-devices-list #board .lh-vb-scene { min-height:calc(var(--cardw, 100vw) * 1.01 - 33px); }
+}
+@media (max-width:700px) {
+  .lh-devices-list { --cardw:calc(100vw - 2 * var(--edge) - 26px); }
 }

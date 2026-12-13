@@ -98,7 +98,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': 
 const thumb = name => `/assets/louvre/${name.toLowerCase()}-t.jpg`;
 const SIZE_CN = { s: '小', m: '中', l: '大', xl: '特大' };
 const SIZES = ['s', 'm', 'l', 'xl'];
-const KIND = { figure: '手办', plush: '玩偶', thing: '小物件' };
+const KIND = { figure: '手办', plush: '玩偶', thing: '小物件', home: '家里' };
 
 const tiles = new Map();
 let data, items, sizes, selected = -1, kind = 'all', width = 1240, dirty = false, dragFrom = -1;

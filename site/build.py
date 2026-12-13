@@ -14,7 +14,7 @@ OUT.mkdir()
 # the 影音 slide's clip, music and still (cut from a commercial film) are published, as the site's owner decided.
 # They stay out of git (.gitignore), so the public repository does not carry them.
 PRIVATE = set()
-FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'devices.js', 'content.json', 'collection.json']
+FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'devices3d.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'devices.js', 'content.json', 'collection.json']
 for name in FILES:
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)
@@ -39,8 +39,9 @@ strip(public)
 # each module a single instance (every importer asks for the same URL).
 VERSION = hashlib.sha256(b''.join((ROOT / name).read_bytes() for name in FILES)).hexdigest()[:10]
 IMPORT = re.compile(r"(from\s+['\"])(\./[^'\"?]+\.js)(['\"])")
+DYNAMIC = re.compile(r"(import\(\s*['\"])(\./[^'\"?]+\.js)(['\"]\s*\))")   # import('./x.js'), loaded later
 for js in OUT.glob('*.js'):
-    js.write_text(IMPORT.sub(lambda m: f'{m[1]}{m[2]}?v={VERSION}{m[3]}', js.read_text()))
+    js.write_text(DYNAMIC.sub(lambda m: f'{m[1]}{m[2]}?v={VERSION}{m[3]}', IMPORT.sub(lambda m: f'{m[1]}{m[2]}?v={VERSION}{m[3]}', js.read_text())))
 LINK = re.compile(r'((?:href|src)="/[\w-]+\.(?:css|js))"')
 (OUT / 'index.html').write_text(LINK.sub(lambda m: f'{m[1]}?v={VERSION}"', (OUT / 'index.html').read_text()))
 

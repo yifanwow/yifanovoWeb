@@ -133,7 +133,7 @@ export function gamesPage(c) {
       <div class="gx-art">
         <span class="gx-ambient" data-copy="word" aria-hidden="true">${esc(word(first))}</span>
         <div class="gx-hairline" aria-hidden="true"></div>
-        <button type="button" class="gx-poster" data-full aria-label="看 ${esc(first.name)} 的完整海报"><span class="gx-poster-in" data-poster="${first.id}"></span><span class="gx-props" data-props="${first.id}" aria-hidden="true"></span></button>
+        <button type="button" class="gx-poster" data-full aria-label="看 ${esc(first.name)} 的玩法速览"><span class="gx-poster-in" data-poster="${first.id}"></span><span class="gx-props" data-props="${first.id}" aria-hidden="true"></span></button>
         <div class="gx-caption"><span data-copy="category">${esc(category(first))}</span><span>ART MEETS PLAY</span></div>
         <span class="gx-side" aria-hidden="true">SELECTED FROM MY COLLECTION</span>
       </div>
@@ -220,7 +220,6 @@ export function gamesPage(c) {
       <header class="gx-book-head"><button type="button" class="gx-book-back"><span aria-hidden="true">←</span> 返回</button><h2 id="gx-book-title"></h2><span class="gx-book-count" aria-hidden="true"></span><button type="button" class="gx-close" aria-label="关闭说明书">×</button></header>
       <div class="gx-book-pages" tabindex="-1" autofocus></div>
     </dialog>
-    <dialog class="gx-full" aria-label="完整海报"><button type="button" class="gx-close" aria-label="关闭海报">×</button><div class="gx-full-art" data-poster=""></div></dialog>
     <div class="gx-tray" hidden>
       <span class="gx-tray-label">洗牌<b data-tray-n>0</b>盒</span>
       <span class="gx-tray-cards"></span>
@@ -277,7 +276,7 @@ export function mountGames(main) {
     const inner = $('.gx-poster-in');
     inner.dataset.poster = id; fill(inner, id);
     const around = $('.gx-poster .gx-props'); if (around && around.dataset.props !== id) { around.dataset.props = id; propsInto(around); }
-    $('[data-full]').setAttribute('aria-label', matchMedia('(max-width: 760px)').matches ? `看 ${g.name} 的玩法速览` : `看 ${g.name} 的完整海报`);
+    $('[data-full]').setAttribute('aria-label', `看 ${g.name} 的玩法速览`);
     $('[data-full]').classList.toggle('is-standin', !posters[id]);
     $$('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pick === id)));
     syncPicks();
@@ -287,14 +286,9 @@ export function mountGames(main) {
       $('.gx-sr').textContent = `已换到 ${g.name}`;
     }
   };
-  const toStage = id => {
-    show(id);
-    history.replaceState(history.state, '', `#${id}`);
-    $('.gx-stage').scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth' });
-  };
 
   // The dialogs.
-  const rules = $('.gx-rules'), full = $('.gx-full'), book = $('.gx-book'), deck = $('.gx-deck');
+  const rules = $('.gx-rules'), book = $('.gx-book'), deck = $('.gx-deck');
   const open = dialog => { dialog.showModal(); dialog.tabIndex = -1; dialog.focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden'; };
   const openRules = id => {
     const g = byId[id];
@@ -306,9 +300,9 @@ export function mountGames(main) {
     rules.querySelector('.gx-rules-copy').scrollTop = 0;
     if (!rules.open) open(rules);
   };
-  [rules, full, book, deck].forEach(dialog => {
+  [rules, book, deck].forEach(dialog => {
     on(dialog.querySelector('.gx-close'), 'click', () => dialog.close());
-    on(dialog, 'close', () => { if (!rules.open && !full.open && !book.open && !deck.open) document.documentElement.style.overflow = ''; });
+    on(dialog, 'close', () => { if (!rules.open && !book.open && !deck.open) document.documentElement.style.overflow = ''; });
     on(dialog, 'click', e => {
       if (e.target !== dialog) return;
       const r = dialog.getBoundingClientRect();
@@ -333,13 +327,8 @@ export function mountGames(main) {
   on(book.querySelector('.gx-book-back'), 'click', () => book.close());
   on(book, 'click', e => { if (e.target === book) book.close(); });
   on($('[data-rules]'), 'click', () => openRules(selected));
-  // The poster on the stage: a wide screen opens it whole; a phone, where it is already nearly the whole screen,
-  // opens the game itself (its 玩法速览).
-  const narrow = matchMedia('(max-width: 760px)');
-  on($('[data-full]'), 'click', () => {
-    if (!posters[selected] || narrow.matches) return openRules(selected); // no poster yet: the rules are what there is to open
-    const art = full.querySelector('.gx-full-art'); art.dataset.poster = selected; fill(art, selected); open(full);
-  });
+  // The poster on the stage opens the game itself (its 玩法速览), like every other poster on the page.
+  on($('[data-full]'), 'click', () => openRules(selected));
 
   // Picking, opening, filtering, scrolling, the keys.
   on($('.gx-selector'), 'click', e => {
@@ -383,7 +372,7 @@ export function mountGames(main) {
   $$('[data-scroll]').forEach(b => on(b, 'click', () => ten.scrollBy({ left: Number(b.dataset.scroll) * ten.clientWidth * .8, behavior: reduced() ? 'instant' : 'smooth' })));
   on($('[data-top]'), 'click', () => window.scrollTo({ top: 0, behavior: reduced() ? 'instant' : 'smooth' }));
   on(document, 'keydown', e => {
-    if (rules.open || full.open || book.open || deck.open || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+    if (rules.open || book.open || deck.open || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const picks = $$('[data-pick]').map(b => b.dataset.pick);
     if (!picks.length || $('.gx-stage').getBoundingClientRect().bottom < 120) return; // only while the stage is in view
@@ -391,7 +380,7 @@ export function mountGames(main) {
     const k = picks.indexOf(selected), d = e.key === 'ArrowRight' ? 1 : -1;
     show(picks[((k < 0 ? 0 : k + d) + picks.length) % picks.length]);
   });
-  on(window, 'hashchange', () => { const id = location.hash.slice(1); if (byId[id]) toStage(id); });
+  on(window, 'hashchange', () => { const id = location.hash.slice(1); if (byId[id]) show(id); });
 
   // ---- The shuffle: when nobody can decide. A few games put in from anywhere on the page (a ＋ on each poster, the
   // stage, the rules), kept in a tray at the bottom; shuffled face down on a table of their own; one turned up. ----
@@ -599,7 +588,6 @@ export function mountGames(main) {
     show(byId[want] ? want : ($('[data-pick]')?.dataset.pick || items[0].id), false);
     syncPicks();
     root.classList.add('is-ready');
-    if (byId[want]) $('.gx-stage').scrollIntoView();
   }).catch(() => root.classList.add('is-ready'));
 
   return () => { alive = false; run++; clearTimeout(timer); stops.forEach(stop => stop()); document.documentElement.style.overflow = ''; };
