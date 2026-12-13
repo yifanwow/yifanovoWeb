@@ -3,6 +3,8 @@ import { poetryLanding, poetryReading, poetryResults, mountPoetry } from './poet
 import { homeLanding, mountHome } from './home.js';
 import { projectLanding, mountProject } from './project.js';
 import { collectionPage, mountCollection } from './collection.js';
+import { boardPage, mountBoard } from './board.js';
+import { gamesPage, mountGames } from './games.js';
 mountAmbient(document.body);
 const main = document.querySelector('main');
 const dialog = document.querySelector('#photo-dialog');
@@ -17,6 +19,8 @@ let disposePoetry = null;
 let disposeHome = null;
 let disposeProject = null;
 let disposeCollection = null;
+let disposeBoard = null;
+let disposeGames = null;
 let currentPhoto = 0;
 const siteIndex = document.querySelector('#site-index');
 const indexTrigger = document.querySelector('#index-trigger');
@@ -137,15 +141,25 @@ function render() {
   if (disposeHome) { disposeHome(); disposeHome = null; }
   if (disposeProject) { disposeProject(); disposeProject = null; }
   if (disposeCollection) { disposeCollection(); disposeCollection = null; }
+  if (disposeBoard) { disposeBoard(); disposeBoard = null; }
+  if (disposeGames) { disposeGames(); disposeGames = null; }
   if (dialog.open) dialog.close();
   document.querySelectorAll('#site-index, #outside-panel').forEach(d => { if (d.open) d.close(); });
   const parts = location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
   const page = parts[0] || 'index'; // '/' is the homepage; '/home' is the 家居 collection
-  const room = page === 'home' && parts.length === 2 && ['collection', 'games'].includes(parts[1]) ? parts[1] : '';
-  document.body.className = `theme-${page}${parts.length === 2 && !room ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}`;
+  const room = page === 'home' && parts.length === 2 && ['collection', 'games', 'board'].includes(parts[1]) ? parts[1] : '';
+  document.body.className = `theme-${page}${parts.length === 2 && !room ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}${room === 'games' ? ' is-games' : room === 'board' ? ' is-games is-board' : ''}`;
   let title = '';
   let html;
   if (parts.length > 2) html = notFound();
+  else if (room === 'board') {
+    html = boardPage(data.collection.name, data.collection.games.items);
+    title = '公示牌 · 饭饭卢浮宫';
+  }
+  else if (room === 'games') {
+    html = gamesPage(data.collection);
+    title = '桌游 · 饭饭卢浮宫';
+  }
   else if (room) {
     html = collectionPage(data.collection, room);
     title = room === 'games' ? '桌游 · 饭饭卢浮宫' : '收藏 · 饭饭卢浮宫';
@@ -175,7 +189,9 @@ function render() {
   if (page === 'poetry') disposePoetry = mountPoetry(main, { poems:data.poems, navigate, setFilter });
   if (page === 'index') disposeHome = mountHome(main);
   if (page === 'project') disposeProject = mountProject(main, data);
-  if (page === 'home' && (parts.length === 1 || room)) disposeCollection = mountCollection(main);
+  if (room === 'games') disposeGames = mountGames(main);
+  if (page === 'home' && (parts.length === 1 || room === 'collection')) disposeCollection = mountCollection(main);
+  if (page === 'home' && (parts.length === 1 || room === 'board')) disposeBoard = mountBoard(main);
 }
 
 function navigate(path) {
@@ -280,6 +296,8 @@ try {
   data = await response.json();
   data.collection = await collection.json();
   render();
+  // developer mode (dev.js): only on this computer's own server, never on the site itself
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) import('./dev.js').then(m => m.initDev({ getData: () => data, rerender: render })).catch(() => {});
 } catch (error) {
   main.innerHTML = '<section class="error-page"><h1>这一页暂时没能翻开。</h1><p>请刷新后再试，也可以先去阅读原文。</p><a class="text-link" href="https://github.com/yifanwow/esilhmt">打开文字仓库 <span>↗</span></a></section>';
   console.error(error);

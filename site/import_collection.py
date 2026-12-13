@@ -22,12 +22,13 @@ OUT = ROOT / 'assets' / 'louvre'
 UPLOADS = ROOT / 'admin-uploads'
 DATA = ROOT / 'collection.json'
 SRGB = '/System/Library/ColorSync/Profiles/sRGB Profile.icc'
-SIZES = {'s': (820, 64), 'm': (900, 70), 'l': (1600, 68)}  # long edge, JPEG quality
+# t: the cover's drifting wall, where a photo is shown about 200px wide (67 of them load at once, so they must be small)
+SIZES = {'t': (360, 62), 's': (820, 64), 'm': (900, 70), 'l': (1600, 68)}  # long edge, JPEG quality
 PHOTO_TYPES = {'.jpg', '.jpeg', '.png', '.heic', '.webp'}
 
 
 def web_copies(src, name, force=False):
-    """Write the three web sizes of one photo."""
+    """Write the web sizes of one photo."""
     OUT.mkdir(parents=True, exist_ok=True)
     for size, (edge, quality) in SIZES.items():
         out = OUT / f'{name.lower()}-{size}.jpg'

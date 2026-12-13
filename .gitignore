@@ -20,3 +20,6 @@ site/admin-uploads/
 
 # Full-size generated box art (2 MB each); the page uses the webp copies in assets/games.
 site/game-art/
+
+# The local preview keeps its test game here.
+board/.local-game.json

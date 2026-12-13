@@ -1,4 +1,5 @@
-import { layout } from './gallery-pack.js';
+import { layout, sizeOf } from './gallery-pack.js';
+import { boardSection } from './board.js';
 // 家居 · 饭饭卢浮宫 (/home), three parts on one dark ground whose light takes the colour of the photo in view:
 // - the cover: every photo as a wall of drifting columns, at its own proportions, laid back in perspective and running
 //   behind the header, darkened on the left under the title. Any photo can be opened; scrolling pushes the columns on.
@@ -32,7 +33,7 @@ function wall(names, columns) {
   const cols = Array.from({ length: columns }, () => []);
   names.forEach((name, i) => cols[i % columns].push(name));
   return cols.map((list, c) => {
-    const tiles = copy => list.map(name => `<button type="button" class="lh-tile" data-pic="${name}" style="aspect-ratio:${ratio(name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ''} aria-label="看这张照片"><img src="${src(name, 's')}" alt="" loading="lazy" decoding="async"></button>`).join('');
+    const tiles = copy => list.map(name => `<button type="button" class="lh-tile" data-pic="${name}" style="aspect-ratio:${ratio(name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ''} aria-label="看这张照片"><img src="${src(name, 't')}" alt="" decoding="async" fetchpriority="low"></button>`).join('');
     return `<div class="lh-col"><div class="lh-run">${tiles(false)}${tiles(true)}</div></div>`;
   }).join('');
 }
@@ -128,28 +129,37 @@ const billPic = g => g.scene
 // The list beside the billboard: what it turns through next, each with its box, name and the short facts; a line
 // under the one showing fills while it stays.
 const billDots = list => list.map((item, k) => `<button type="button" data-bill="${k}" aria-label="${esc(item.name)}" style="--tone:${item.tone}"><span class="lh-bill-thumb"><img src="/assets/games/${item.id}.webp" alt="" loading="lazy" decoding="async"></span><span class="lh-bill-row"><b>${esc(item.name)}</b><small>${span(item.players, '人')} · ${span(item.time, '分钟')}</small></span><em>${String(k + 1).padStart(2, '0')}</em><i></i></button>`).join('');
-// On the 家居 page the games are only a quiet wall: the ten boxes opened most, two rows of plain squares with a small
-// number and name, and the way through to the rest. The banner, the rows and the seat filter live on /home/games.
+// The games in the play-editions posters' own language (as on /home/games): a dark grey-green room let into the
+// starry page, the big words, and the ten boxes opened most as a hand of cards, fanned. Pointing at a card lifts it
+// and tells what it is; a card leads to it on the games' page.
+const POSTER = id => `/assets/games/poster/${id}-s.webp`;
+const levelName = g => ((collection.games && collection.games.levels) || []).find(([v]) => v === (g.level || 2))?.[1] || '';
+const factsOf = g => [span(g.players, '人'), span(g.time, '分钟'), levelName(g)].filter(Boolean).join(' · ');
+// the back every card has (the same as the shuffle's on /home/games)
+const CARD_BACK = '<span class="lh-tn-back" aria-hidden="true"><i>TRUST<br>YOUR<br><em>INSTINCT.</em></i></span>';
 function gamesTeaser(g) {
   const byId = Object.fromEntries(g.items.map(item => [item.id, item]));
   const top = (g.rails || []).find(r => r.top);
   const ten = (top ? top.ids.map(id => byId[id]).filter(Boolean) : g.items).slice(0, 10);
-  return `<section class="lh-games is-home" id="games" aria-labelledby="lh-games-title">
-      <header class="lh-heading">
-        <p>${esc(g.kicker)}</p>
-        <h2 id="lh-games-title"><span>${esc(g.en)}</span>${esc(g.cn)}</h2>
-        <p class="lh-intro">${esc(top ? top.title : g.lede)}</p>
-      </header>
-      <ol class="lh-ten">${ten.map((item, k) => `<li style="--n:${k}"><button type="button" class="lh-ten-tile" data-game="${item.id}" style="--tone:${item.tone}">
-        <span class="lh-ten-box"><img src="/assets/games/${item.id}.webp" alt="" width="800" height="800" loading="lazy" decoding="async"></span>
-        <span class="lh-ten-name"><i>${String(k + 1).padStart(2, '0')}</i>${esc(item.name)}</span></button></li>`).join('')}</ol>
-      <p class="lh-more"><a href="/home/games">看全部 <b>${g.items.length}</b> 盒 <span aria-hidden="true">→</span></a></p>
-    </section>
-    <dialog class="lh-game" aria-labelledby="lh-game-name">
-      <button type="button" class="lh-game-close" aria-label="关闭">关闭 ×</button>
-      <div class="lh-game-inner"></div>
-    </dialog>`;
+  return `<section class="lh-games is-home lh-play" id="games" aria-labelledby="lh-games-title">
+      <div class="lh-play-in">
+        <header class="lh-play-copy">
+          <p class="lh-play-eyebrow"><i></i>${esc(g.en)} · ${esc(g.cn)}</p>
+          <h2 id="lh-games-title" aria-label="${esc(g.cn)} · ${esc(g.en)}">TRUST<br>YOUR<br><em>INSTINCT.</em></h2>
+          <p class="lh-play-lede">${esc(g.kicker)}</p>
+          <div class="lh-play-now" aria-live="polite"></div>
+          <p class="lh-play-go"><a href="/home/games"><span>看全部 <b>${g.items.length}</b> 盒</span><span aria-hidden="true">→</span></a><a href="/home/board#score">计分版<span aria-hidden="true">→</span></a></p>
+        </header>
+        <div class="lh-play-hand">
+          <p class="lh-play-label">${esc(top ? top.title : '')}<span>${two(ten.length)}</span></p>
+          <ol class="lh-hand" style="--n:${ten.length}">${ten.map((item, k) => `<li style="--k:${k}" data-paint="${item.id}"><a class="lh-hand-card" href="/home/games#${item.id}" data-id="${item.id}" aria-label="${two(k + 1)} ${esc(item.name)}：去桌游页">
+            <span class="lh-hand-art"><img src="${POSTER(item.id)}" alt="" width="600" height="1001" loading="lazy" decoding="async"></span>
+            <em>${two(k + 1)}</em><b>${esc(item.name)}</b></a></li>`).join('')}</ol>
+        </div>
+      </div>
+    </section>`;
 }
+
 function gamesSection(g, full, lead = '') {
   if (!full) return gamesTeaser(g);
   const byId = Object.fromEntries(g.items.map(item => [item.id, item]));
@@ -213,26 +223,27 @@ const gameCard = g => `<div class="lh-game-art">${box(g)}</div>
 
 // 桌游: every game as the same ivory box (the house edition, made from game-art/<id>.png): assets/games/<id>.webp,
 // a square photograph on the game's own colour. A game without art ("art": true) gets a made cover: its first
-// character, large, on a colour of its own.
+// character, large, on a colour of its own. (Still used by the old showcase.)
 const hue = id => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 11);
 const span = ([a, b], unit) => `${a === b ? a : `${a}–${b}`} ${unit}`;
 const box = g => g.art
   ? `<span class="lh-box has-art"><img src="/assets/games/${g.id}.webp" alt="" loading="lazy" decoding="async"></span>`
   : `<span class="lh-box" style="--h:${hue(g.id)}" aria-hidden="true"><b>${esc([...g.name][0])}</b><small>${esc(g.en)}</small></span>`;
-// The 桌游 slide: a dozen boxes, small, as a board of tiles. A light runs over them and stops on one for tonight;
-// it does so when the slide comes forward and every so often after, or when asked again.
+// The 桌游 slide: a little pile of cards face down and one turned up for tonight, on its poster's colours. The card
+// turns over for another when the slide comes forward, every so often after, or when asked; it leads to its game.
 function gamesSlide(tab, i) {
-  const deck = games.slice(0, 12);
+  const first = games[0];
   return shell(tab, i, ' lh-slide--games', `
-      <div class="lh-slide-media lh-deck" style="--tone:${deck[0].tone || '#15161d'}">
-        <div class="lh-deck-grid">${deck.map((g, k) => `<button type="button" class="lh-deck-tile" data-game="${g.id}" style="--tone:${g.tone || '#15161d'}" aria-label="${esc(g.name)}：看怎么玩"><img src="/assets/games/${g.id}.webp" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>
+      <div class="lh-slide-media lh-tn" data-paint="${first.id}">
+        <div class="lh-tn-pile" aria-hidden="true">${CARD_BACK.repeat(3)}</div>
+        <a class="lh-tn-card is-down" href="/home/games#${first.id}" aria-label="${esc(first.name)}：去桌游页看看"><span class="lh-tn-in"><span class="lh-tn-face"><img src="${POSTER(first.id)}" alt="" width="600" height="1001" decoding="async"></span>${CARD_BACK}</span></a>
       </div>
       <div class="lh-slide-text">
         ${tag(tab, i)}
         <h3>${esc(tab.title)}</h3>
         ${tab.text.map(t => `<p>${esc(t)}</p>`).join('')}
         <div class="lh-pick-info" aria-live="polite"></div>
-        <button type="button" class="lh-shuffle">换一盒 <span aria-hidden="true">↻</span></button>
+        <button type="button" class="lh-shuffle">换一张 <span aria-hidden="true">↻</span></button>
         ${tab.cta ? `<a class="lh-cta" href="${tab.cta[1]}">${esc(tab.cta[0])} <b>${games.length}</b> <span aria-hidden="true">→</span></a>` : ''}
       </div>`);
 }
@@ -258,12 +269,22 @@ function slide(tab, i) {
       </div>`);
 }
 
-// One piece of the collection: its views stacked in one frame (the first at its own proportions), no name.
+// One piece of the collection: its views stacked in one frame, no name. The frame is the first photo's shape, give
+// or take a little (gallery-pack.js), so the first fills it, cropped around its "focus" ("50% 30%": what stays in
+// view when a little must go); the others are shown whole inside it. "cycle": false keeps it on the first.
+const focusOf = item => (/^\d{1,3}% \d{1,3}%$/.test(item.focus || '') ? item.focus : '50% 50%');
+// Its photos load only as the wall comes near (data-src): the wall is laid out by script, so at first every piece
+// sits at its top and the browser's own lazy loading would fetch them all at once. "sizes" follows the piece's size
+// on the wall, so a small one takes the middle copy even on a sharp screen.
+const SHOT_SIZES = { s: ['48vw', '25vw', '200px'], m: ['48vw', '37vw', '300px'], l: ['96vw', '50vw', '410px'], xl: ['96vw', '62vw', '620px'] };
 function shot(item, i) {
   const [first, ...rest] = item.photos;
-  const views = [img(first, item.title, '(max-width: 700px) 46vw, (max-width: 1100px) 32vw, 340px', { cls: 'is-on' }),
+  const [phone, pad, wide] = SHOT_SIZES[sizeOf(item)] || SHOT_SIZES.s;
+  const lead = img(first, item.title, `(max-width: 700px) ${phone}, (max-width: 1100px) ${pad}, ${wide}`, { cls: 'is-on is-first' })
+    .replace(' src="', ' data-src="').replace(' srcset="', ' data-srcset="').replace(' loading="lazy"', '');
+  const views = [lead,
     ...rest.map(name => `<img data-src="${src(name, 'm')}" alt="" decoding="async">`)].join('');
-  return `<figure class="lh-shot" data-item="${i}" data-sort="${item.kind}" data-tone="${tones[first] || ''}" style="--tone:${tones[first] || '#444'}">
+  return `<figure class="lh-shot" data-item="${i}" data-sort="${item.kind}"${item.cycle === false ? ' data-still' : ''} data-tone="${tones[first] || ''}" style="--tone:${tones[first] || '#444'}; --focus:${focusOf(item)}">
       <button type="button" class="lh-shot-frame" aria-label="${esc(item.title)}${rest.length ? `，${item.photos.length} 张` : ''}">${views}</button>
       ${rest.length ? `<span class="lh-dots" aria-hidden="true">${item.photos.map((_, k) => `<i${k ? '' : ' class="is-on"'}></i>`).join('')}</span>` : ''}
     </figure>`;
@@ -277,18 +298,21 @@ export function collectionPage(c, sub = '') {
   games = (c.games && c.games.items) || [];
   c.collection.items.forEach(item => item.photos.forEach(name => { names[name] = item.from ? `${item.title} · ${item.from}` : item.title; }));
   const { about, collection: col } = c;
-  const tabs = about.tabs.map((t, i) => `<button type="button" role="tab" id="tabbtn-${t.id}" aria-controls="tab-${t.id}" data-go="${i}" style="--i:${i}"${i ? ' tabindex="-1"' : ''}>${esc(t.cn)}</button>`).join('');
+  // the rooms still being made ("hidden": true) stay in the data and off the page
+  const rooms = about.tabs.filter(t => !t.hidden);
+  const tabs = rooms.map((t, i) => `<button type="button" role="tab" id="tabbtn-${t.id}" aria-controls="tab-${t.id}" data-go="${i}" style="--i:${i}"${i ? ' tabindex="-1"' : ''}>${esc(t.cn)}</button>`).join('');
   const count = kind => kind === 'all' ? col.items.length : col.items.filter(x => x.kind === kind).length;
   const back = `<a class="lh-back" href="/home"><span aria-hidden="true">←</span> ${esc(c.name)}</a>`;
   const colSection = full => `<section class="lh-collection" id="collection" aria-labelledby="lh-col-title">
       <header class="lh-heading">
         ${full ? back : ''}<p>${esc(col.kicker)}</p>
         <h2 id="lh-col-title"><span>${esc(col.en)}</span>${esc(col.cn)}</h2>
-        <p class="lh-intro">${esc(col.lede)}</p>
+        <div class="lh-intro"><p>${esc(col.lede)}</p>${full ? '' : `<a class="lh-head-go" href="/home/collection">走进收藏 <span aria-hidden="true">→</span></a>`}</div>
       </header>
       ${true ? `<div class="lh-filters" role="group" aria-label="按种类看">${col.filters.map(([k, label], i) => `<button type="button" data-filter="${k}" aria-pressed="${i ? 'false' : 'true'}">${esc(label)}<small>${two(count(k))}</small></button>`).join('')}</div>` : ''}
       <div class="lh-gallery">${col.items.map(shot).join('')}</div>
-      ${full ? '' : `<p class="lh-more lh-col-more"><button type="button">查看更多 <b></b> <span aria-hidden="true">↓</span></button></p>`}
+      ${full ? '' : `<p class="lh-more lh-col-more"><button type="button">查看更多 <b></b> <span aria-hidden="true">↓</span></button></p>
+      <p class="lh-more lh-col-go"><a href="/home/collection">全部 <b>${col.items.length}</b> 件收藏 · 一件一件看 <span aria-hidden="true">→</span></a></p>`}
     </section>`;
   const viewerDialog = `<dialog class="hs-viewer" tabindex="-1" aria-label="大图">
       <button type="button" class="hv-close" aria-label="关闭">关闭 ×</button>
@@ -296,7 +320,7 @@ export function collectionPage(c, sub = '') {
       <figure><img alt=""><figcaption></figcaption></figure>
       <button type="button" class="hv-next" aria-label="下一张">→</button>
     </dialog>`;
-  const end = `<footer class="lh-end"><p>谢谢来家里坐坐。</p><a href="${sub ? '/home' : '/'}">${sub ? `回到${esc(c.name)}` : '回到首页'} <span aria-hidden="true">→</span></a></footer>`;
+  const end = `<footer class="lh-end"><p>${esc(c.end || '谢谢来家里坐坐。')}</p><a href="${sub ? '/home' : '/'}">${sub ? `回到${esc(c.name)}` : '回到首页'} <span aria-hidden="true">→</span></a></footer>`;
   // The two rooms that have more than fits on the page get a page of their own.
   if (sub) return `<div class="lh lh--sub" data-sub="${sub}">
     <div class="lh-ambient" aria-hidden="true"></div>
@@ -313,7 +337,7 @@ export function collectionPage(c, sub = '') {
         <p class="lh-kicker"><span>Nº 04</span>${esc(c.cover.kicker)}</p>
         <h1 id="lh-title" class="lh-mark"><picture><source srcset="/assets/caer-fannos.webp" type="image/webp"><img src="/assets/caer-fannos.png" width="1072" height="595" alt="${esc(c.en)}"></picture><span class="lh-cn">${esc(c.name)}</span></h1>
         <p class="lh-cover-lede">${esc(c.lede)}</p>
-        <p class="lh-rooms">${about.tabs.map((t, i) => `<a href="#about" data-room="${i}">${esc(t.cn)}</a>`).join('')}</p>
+        <p class="lh-rooms">${rooms.map((t, i) => `<a href="#about" data-room="${i}">${esc(t.cn)}</a>`).join('')}</p>
         <p class="lh-actions">${c.cover.actions.map(([label, href], i) => `<a class="lh-btn${i ? ' is-quiet' : ''}" href="${href}">${esc(label)}</a>`).join('')}</p>
       </div>
       <p class="lh-hint" aria-hidden="true"><span></span>${esc(c.cover.hint)}</p>
@@ -330,14 +354,16 @@ export function collectionPage(c, sub = '') {
         <button type="button" class="lh-arrow" data-step="-1" aria-label="上一个">←</button>
         <div role="tablist" aria-label="${esc(about.cn)}">${tabs}</div>
         <button type="button" class="lh-arrow" data-step="1" aria-label="下一个">→</button>
-        <span class="lh-count" aria-hidden="true"><b>01</b> — ${two(about.tabs.length)}</span>
+        <span class="lh-count" aria-hidden="true"><b>01</b> — ${two(rooms.length)}</span>
       </div>
-      <div class="lh-stage"><div class="lh-track">${about.tabs.map(slide).join('')}</div></div>
+      <div class="lh-stage"><div class="lh-track">${rooms.map(slide).join('')}</div></div>
     </section>
 
     ${colSection(false)}
 
     ${c.games ? gamesSection(c.games, false) : ''}
+
+    ${boardSection(c.devices)}
 
     ${end}
     ${viewerDialog}
@@ -349,6 +375,12 @@ export function mountCollection(main) {
   if (!root) return () => {};
   const c = collection;
   const items = c.collection.items;
+  const rooms = c.about.tabs.filter(t => !t.hidden);
+  // The games' poster colours (accent, ambient: assets/games/poster/posters.json): whatever shows a game takes them
+  // (data-paint="<id>": --pa, --pb), once they are here.
+  let posterInfo = {};
+  const paint = (el, id) => { el.dataset.paint = id; const p = posterInfo[id]; if (p) { el.style.setProperty('--pa', p.accent); el.style.setProperty('--pb', p.ambient); } };
+  fetch('/assets/games/poster/posters.json').then(r => r.json()).then(p => { posterInfo = p; root.querySelectorAll('[data-paint]').forEach(el => paint(el, el.dataset.paint)); }).catch(() => {});
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const controller = new AbortController();
   const on = (target, type, fn, opts = {}) => target && target.addEventListener(type, fn, { ...opts, signal: controller.signal });
@@ -399,7 +431,7 @@ export function mountCollection(main) {
   // Where each photo belongs, so a photo on the cover opens with its own set and name.
   const home = new Map();
   items.forEach(item => { const set = itemPhotos(item); set.forEach((entry, k) => home.set(entry.name, [set, k])); });
-  c.about.tabs.forEach(tab => { const set = tabPhotos(tab); set.forEach((entry, k) => { if (!home.has(entry.name)) home.set(entry.name, [set, k]); }); });
+  rooms.forEach(tab => { const set = tabPhotos(tab); set.forEach((entry, k) => { if (!home.has(entry.name)) home.set(entry.name, [set, k]); }); });
   const openPhoto = name => { const [set, k] = home.get(name) || [[{ name, title: c.name, where: c.en }], 0]; show(set, k); };
 
   // The cover and the rooms (with the evening at the movies) are only on the 家居 page itself; the collection's and
@@ -428,6 +460,18 @@ export function mountCollection(main) {
     const wake = () => { if (!frame && !reduced) { lastTime = 0; lastScroll = scrollY; frame = requestAnimationFrame(drift); } };
     const seenCover = new IntersectionObserver(([e]) => { coverOn = e.isIntersecting; if (coverOn) wake(); });
     seenCover.observe(cover);
+    // The wall loads small copies (t) so the page comes quickly; once everything has loaded, the tiles that show
+    // large on this screen (the near ones, on a sharp screen) quietly take the bigger copy.
+    const sharpen = () => cover.querySelectorAll('.lh-tile img').forEach(view => {
+      const r = view.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+      if (Math.max(r.width, r.height) * devicePixelRatio < 400 || !view.src.endsWith('-t.jpg')) return;
+      const big = new Image(); big.decoding = 'async';
+      big.onload = () => { view.src = big.src; };
+      big.src = view.src.replace(/-t\.jpg$/, '-s.jpg');
+    });
+    const sharpenLater = () => timers.add(setTimeout(sharpen, 2000));
+    if (document.readyState === 'complete') sharpenLater(); else on(window, 'load', sharpenLater, { once: true });
     on(cover, 'click', event => { const tile = event.target.closest('.lh-tile'); if (tile) openPhoto(tile.dataset.pic); });
     on(cover, 'pointerover', event => { if (event.pointerType === 'mouse') held = !!event.target.closest('.lh-tile'); });
     on(cover, 'pointerleave', () => { held = false; });
@@ -480,7 +524,7 @@ export function mountCollection(main) {
       const s = event.target.closest('.lh-slide');
       if (s && !s.classList.contains('is-current')) { event.preventDefault(); go(Number(s.dataset.index)); return; }
       const photo = event.target.closest('[data-tab]');
-      if (photo) show(tabPhotos(c.about.tabs[Number(photo.dataset.tab)]), Number(photo.dataset.at));
+      if (photo) show(tabPhotos(rooms[Number(photo.dataset.tab)]), Number(photo.dataset.at));
     });
     // The cover's list of rooms opens the one chosen (the link itself then glides down to it).
     on(root.querySelector('.lh-rooms'), 'click', event => { const room = event.target.closest('[data-room]'); if (room) go(Number(room.dataset.room)); });
@@ -499,6 +543,7 @@ export function mountCollection(main) {
     let drag = null, dragged = false;
     on(stage, 'pointerdown', event => {
       if (event.button !== 0 || event.target.closest('.lh-pet, .lh-steps, video')) return;
+      if (event.target.closest('.lh-slide.is-current.is-open .lh-fan')) return; // the row of photos drags by itself
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, base: offsetOf(current), live: false, last: event.clientX, at: event.timeStamp, v: 0 };
       dragged = false;
     });
@@ -581,7 +626,7 @@ export function mountCollection(main) {
     const pet = root.querySelector('.lh-pet');
     if (pet) {
       const purr = root.querySelector('.lh-purr'), shown = pet.querySelector('[data-pets]');
-      const words = c.about.tabs.find(t => t.profile).profile.purrs;
+      const words = rooms.find(t => t.profile).profile.purrs;
       let pets = Number(localStorage.getItem('mymi-pets') || 0), hush = 0;
       shown.textContent = pets;
       on(pet, 'click', () => {
@@ -606,23 +651,40 @@ export function mountCollection(main) {
     // 收藏: the pile opens from the middle when its slide is in front, into an almost flat row, and then the cards take
     // turns at the front: every few seconds the row slides along one and the next card is pushed forward (the one
     // leaving the far end fades round to the other). Pointing at the row holds it; choosing a side card brings it to
-    // the front, choosing the front one opens it large. Leaving the slide folds the pile back up.
+    // the front (sliding the whole row however many places), choosing the front one opens it large. The row can be
+    // dragged (or swiped sideways on a trackpad) on its own, without moving the slides. Leaving the slide folds the
+    // pile back up.
     const fanSlideEl = root.querySelector('.lh-slide--fan');
     const fanCards = fanSlideEl ? [...fanSlideEl.querySelectorAll('.lh-fan-card')] : [];
     const fanName = fanSlideEl && fanSlideEl.querySelector('.lh-fan-name');
     const half = Math.floor(fanCards.length / 2);
-    let fanTimer = 0, fanTurn = 0, fanFront = half, fanHeld = false;
+    let fanTimer = 0, fanTurn = 0, fanFront = half, fanHeld = false, fanDrag = null, fanDragged = false;
     const fanAt = fanCards.map((_, k) => k - half);
+    // Where each card stands, as a place in the row (0 the front; fractions while dragging): its size, and how far
+    // out its middle is, in front-card widths. Each step out is smaller (1, .69, .53, .43…) and tucks only a tenth
+    // under the one before; past two steps out they close up, so the whole row fits.
+    const FAN_X = [0, .745, 1.287, 1.62, 1.8, 1.92, 2.02];
+    const fanSize = ad => 1 / (1 + .45 * ad);
+    const fanX = ad => { const k = Math.min(Math.floor(ad), FAN_X.length - 2), f = Math.min(1, ad - k); return FAN_X[k] + (FAN_X[k + 1] - FAN_X[k]) * f; };
+    const fanPlace = (c, at) => {
+      const ad = Math.abs(at);
+      c.style.setProperty('--at', at.toFixed(3));
+      c.style.setProperty('--ad', ad.toFixed(3));
+      c.style.setProperty('--x', (Math.sign(at) * fanX(ad)).toFixed(4));
+      c.style.setProperty('--sc', fanSize(ad).toFixed(4));
+      c.style.zIndex = 30 - Math.round(ad * 2);
+    };
     function setFront(f, wrap = true) {
-      fanFront = (f + fanCards.length) % fanCards.length;
+      const n = fanCards.length, was = fanFront;
+      fanFront = (f + n) % n;
+      const step = ((fanFront - was + n + half) % n) - half; // the row moves this many places
       fanCards.forEach((c, k) => {
-        const at = ((k - fanFront + half + fanCards.length) % fanCards.length) - half;
-        const jump = wrap && Math.abs(at - fanAt[k]) > 1;
+        const at = ((k - fanFront + half + n) % n) - half;
+        // only a card that goes off one end and comes round to the other jumps; the rest slide
+        const jump = wrap && at !== fanAt[k] - step;
         if (jump) c.classList.add('is-wrap');
         fanAt[k] = at;
-        c.style.setProperty('--at', at);
-        c.style.setProperty('--ad', Math.abs(at));
-        c.style.zIndex = 30 - Math.abs(at) * 2;
+        fanPlace(c, at);
         c.classList.toggle('is-front', at === 0);
         if (jump) { void c.offsetWidth; requestAnimationFrame(() => c.classList.remove('is-wrap')); }
       });
@@ -649,21 +711,75 @@ export function mountCollection(main) {
       const fan = fanSlideEl.querySelector('.lh-fan');
       on(fan, 'pointerenter', event => { if (event.pointerType !== 'touch') fanHeld = true; });
       on(fan, 'pointerleave', () => { fanHeld = false; });
-      on(fan, 'focusin', event => { const card = event.target.closest('.lh-fan-card'); fanHeld = true; if (card && fanSlideEl.classList.contains('is-open')) setFront(fanCards.indexOf(card)); });
+      // Only the keyboard's focus brings a card forward: a press focuses the card too, and bringing it forward then
+      // would make the click that follows land on the front card and open it.
+      let pressedAt = -1e9;
+      on(fan, 'pointerdown', () => { pressedAt = performance.now(); }, { capture: true });
+      on(fan, 'focusin', event => {
+        const card = event.target.closest('.lh-fan-card'); fanHeld = true;
+        if (card && performance.now() - pressedAt > 800 && fanSlideEl.classList.contains('is-open')) setFront(fanCards.indexOf(card));
+      });
       on(fan, 'focusout', () => { fanHeld = false; });
       // A side card comes forward instead of opening; the stage's own handler opens the front one.
       on(fan, 'click', event => {
+        if (fanDragged) { event.preventDefault(); event.stopPropagation(); fanDragged = false; return; }
         const card = event.target.closest('.lh-fan-card');
         if (!card || card.classList.contains('is-front') || !fanSlideEl.classList.contains('is-current')) return;
         event.preventDefault(); event.stopPropagation();
         setFront(fanCards.indexOf(card)); fanPlay();
       }, { capture: true });
+      // Dragging the row: the cards follow the finger, a place at a time, and settle on the nearest (or one further
+      // after a quick flick). The slides stay where they are (the stage leaves a drag that starts here alone).
+      const gapPx = () => fanCards[0].offsetWidth * (parseFloat(getComputedStyle(fan).getPropertyValue('--gapr')) || .6);
+      on(fan, 'pointerdown', event => {
+        if (event.button !== 0 || !fanSlideEl.classList.contains('is-open') || !fanSlideEl.classList.contains('is-current')) return;
+        fanDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, live: false, steps: 0, front: fanFront, gap: gapPx(), last: event.clientX, t: event.timeStamp, v: 0 };
+        fanDragged = false;
+      });
+      on(fan, 'pointermove', event => {
+        if (!fanDrag || event.pointerId !== fanDrag.id) return;
+        const dx = event.clientX - fanDrag.x, dy = event.clientY - fanDrag.y;
+        if (!fanDrag.live) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { fanDrag = null; return; }
+          if (Math.abs(dx) < 6) return;
+          fanDrag.live = true; fanDragged = true; fanHeld = true; clearInterval(fanTurn);
+          fanSlideEl.classList.add('is-fan-drag');
+          try { fan.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
+        }
+        const dt = Math.max(1, event.timeStamp - fanDrag.t);
+        fanDrag.v = (event.clientX - fanDrag.last) / dt; fanDrag.last = event.clientX; fanDrag.t = event.timeStamp;
+        const shift = dx / fanDrag.gap, steps = Math.round(shift), frac = shift - steps;
+        if (steps !== fanDrag.steps) { fanDrag.steps = steps; setFront(fanDrag.front - steps); }
+        fanCards.forEach((c, k) => fanPlace(c, fanAt[k] + frac));
+      });
+      const fanRelease = event => {
+        if (!fanDrag || event.pointerId !== fanDrag.id) return;
+        if (fanDrag.live) {
+          fanSlideEl.classList.remove('is-fan-drag');
+          const flick = Math.abs(fanDrag.v) > .45 && Math.abs(event.clientX - fanDrag.x) / fanDrag.gap - Math.abs(fanDrag.steps) > .05 ? -Math.sign(fanDrag.v) : 0;
+          setFront(fanFront + flick);
+          fanHeld = event.pointerType !== 'touch' && fan.matches(':hover');
+          fanPlay();
+        }
+        fanDrag = null;
+      };
+      on(fan, 'pointerup', fanRelease);
+      on(fan, 'pointercancel', fanRelease);
+      // A sideways swipe on a trackpad moves the row a place at a time, not the slides.
+      let fanWheel = 0, fanWheelLock = 0;
+      on(fan, 'wheel', event => {
+        if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || !fanSlideEl.classList.contains('is-current')) return;
+        event.preventDefault(); event.stopPropagation();
+        if (event.timeStamp < fanWheelLock) return;
+        fanWheel += event.deltaX;
+        if (Math.abs(fanWheel) > 40) { setFront(fanFront + Math.sign(fanWheel)); fanWheel = 0; fanWheelLock = event.timeStamp + 260; }
+      }, { passive: false });
     }
 
     // 影音: entering its slide starts the evening; leaving it, or scrolling away, puts the room back.
     const film = root.querySelector('.lh-slide--cinema video');
     const filmSlide = film && film.closest('.lh-slide');
-    const filmTab = c.about.tabs.find(t => t.video);
+    const filmTab = rooms.find(t => t.video);
     const music = filmSlide && filmSlide.querySelector('audio');
     const steps = filmSlide ? [...filmSlide.querySelectorAll('.lh-steps li')] : [];
     if (film) on(film, 'error', () => filmSlide.classList.add('no-film'));
@@ -677,13 +793,28 @@ export function mountCollection(main) {
     // Sound: a light switch (made here, no file) and the film's music. Browsers only allow sound after the visitor
     // has touched the page, so the first touch wakes both up. The button turns sound off and on (remembered).
     const soundButton = filmSlide && filmSlide.querySelector('.lh-sound');
+    // In the Pool only comes in at 8.2 s (before that: a little hiss, then silence), so each show starts just before
+    // the first note and fades in quickly: the sound is there the moment the lights go.
+    const MUSIC_START = 8.1;
+    // Where the song should be. Before the file has loaded a jump can be lost (it would then start at its silent 0 s),
+    // so it is made again the moment the file knows its length.
+    const cueMusic = at => {
+      if (!music) return;
+      if (music.readyState >= 1) { try { music.currentTime = at; } catch (e) { /* ignore */ } return; }
+      music.addEventListener('loadedmetadata', () => { try { music.currentTime = at; } catch (e) { /* ignore */ } }, { once: true });
+      if (music.preload !== 'auto') { music.preload = 'auto'; music.load(); }
+    };
     let soundOn = localStorage.getItem('home-sound') !== 'off', audio = null;
     const setSound = value => {
       soundOn = value;
       if (soundButton) soundButton.setAttribute('aria-pressed', String(value));
       try { localStorage.setItem('home-sound', value ? 'on' : 'off'); } catch { /* private browsing */ }
       if (!value && music) music.pause();
-      if (value && music && root.classList.contains('is-synced')) music.play().catch(() => {});
+      // Turned on mid-show: join the song where the film is, not at its silent start.
+      if (value && music && root.classList.contains('is-synced')) {
+        cueMusic(MUSIC_START + (film ? film.currentTime : 0));
+        music.play().catch(() => {});
+      }
     };
     setSound(soundOn);
     const wakeSound = () => {
@@ -744,7 +875,8 @@ export function mountCollection(main) {
     const playMusic = () => {
       if (!music || !soundOn) return;
       music.volume = 0;
-      music.play().then(() => fadeMusic(0.8, 1800)).catch(() => soundButton && soundButton.classList.add('is-asking'));
+      cueMusic(MUSIC_START);
+      music.play().then(() => fadeMusic(0.8, 250)).catch(() => soundButton && soundButton.classList.add('is-asking'));
     };
     const stopMusic = (ms = 900) => { if (music && !music.paused) fadeMusic(0, ms, () => music.pause()); };
     if (soundButton) on(soundButton, 'click', () => { wakeSound(); soundButton.classList.remove('is-asking'); setSound(!soundOn); });
@@ -989,50 +1121,49 @@ export function mountCollection(main) {
       else ending();
     });
 
-    // The board of tiles: a light hops from box to box, slowing, and settles on one; the slide takes on its colour.
-    const deck = root.querySelector('.lh-deck');
-    const deckTiles = deck ? [...deck.querySelectorAll('.lh-deck-tile')] : [];
+    // The pile: the card turns face down, the pile is riffled, and another comes up, in its own colours.
+    const tn = root.querySelector('.lh-tn');
+    const tnCard = tn && tn.querySelector('.lh-tn-card');
     const pickInfo = root.querySelector('.lh-pick-info');
-    let deckAt = -1, deckSpin = [], deckAuto = 0, deckHeld = false;
-    const land = k => {
-      deckAt = k;
-      const g = games.find(x => x.id === deckTiles[k].dataset.game);
-      deckTiles.forEach((t, j) => { t.classList.remove('is-lit'); t.classList.toggle('is-picked', j === k); });
-      deck.classList.remove('is-spinning'); deck.classList.add('has-pick');
-      deck.style.setProperty('--tone', g.tone || '#15161d');
-      pickInfo.innerHTML = `<b>${esc(g.name)}</b><span>${span(g.players, '人')} · ${span(g.time, '分钟')} · ${g.style.map(esc).join(' · ')}</span><em>${esc(g.pitch)}</em>`;
+    let deckAt = '', deckSpin = [], deckAuto = 0, deckHeld = false, deckBusy = false;
+    const land = g => {
+      deckAt = g.id;
+      tnCard.querySelector('img').src = POSTER(g.id);
+      tnCard.href = `/home/games#${g.id}`;
+      tnCard.setAttribute('aria-label', `${g.name}：去桌游页看看`);
+      paint(tn, g.id); paint(pickInfo, g.id);
+      pickInfo.innerHTML = `<b>${esc(g.name)}</b><em>${esc(g.line || g.pitch)}</em><span>${esc(factsOf(g))}</span>`;
     };
+    const deckLater = (fn, ms) => deckSpin.push(setTimeout(fn, ms));
     function shuffle() {
-      if (!deck || deckSpin.length) return;
-      let target = Math.floor(Math.random() * deckTiles.length);
-      if (target === deckAt) target = (target + 1 + Math.floor(Math.random() * (deckTiles.length - 1))) % deckTiles.length;
-      if (reduced) { land(target); return; }
-      const hops = 14 + Math.floor(Math.random() * 4), path = [];
-      let at = deckAt < 0 ? 0 : deckAt;
-      for (let h = 0; h < hops - 1; h++) { let next; do next = Math.floor(Math.random() * deckTiles.length); while (next === at || (h === hops - 2 && next === target)); path.push(at = next); }
-      path.push(target);
-      deck.classList.add('is-spinning'); deck.classList.remove('has-pick');
-      deckTiles.forEach(t => t.classList.remove('is-picked'));
-      let t = 0;
-      path.forEach((k, h) => {
-        t += 55 + Math.pow(h / hops, 3) * 330; // quick at first, then slower and slower
-        deckSpin.push(setTimeout(() => {
-          deckTiles.forEach((tile, j) => tile.classList.toggle('is-lit', j === k));
-          if (h === path.length - 1) { deckSpin = []; land(k); clack(); nudge(14); }
-        }, t));
-      });
+      if (!tn || deckBusy || !games.length) return;
+      let g;
+      do g = games[Math.floor(Math.random() * games.length)]; while (games.length > 1 && g.id === deckAt);
+      if (reduced) { land(g); tnCard.classList.remove('is-down'); return; }
+      deckBusy = true;
+      const pic = new Image(); pic.src = POSTER(g.id);
+      const ready = (pic.decode ? pic.decode() : Promise.resolve()).catch(() => {});
+      const down = !tnCard.classList.contains('is-down');
+      tnCard.classList.add('is-down');
+      tn.classList.add('is-riffling');
+      deckLater(() => ready.then(() => {
+        if (!tn.isConnected) return;
+        land(g);
+        tn.classList.remove('is-riffling');
+        deckLater(() => { tnCard.classList.remove('is-down'); clack(); nudge(14); deckLater(() => { deckBusy = false; }, 700); }, 140);
+      }), down ? 760 : 520);
     }
     function deckState() {
-      if (!deck) return;
-      const live = deck.closest('.lh-slide').classList.contains('is-live');
+      if (!tn) return;
+      const live = tn.closest('.lh-slide').classList.contains('is-live');
       clearInterval(deckAuto); deckAuto = 0;
       if (!live) return;
-      if (deckAt < 0) shuffle();
+      if (!deckAt) shuffle();
       if (!reduced) deckAuto = setInterval(() => { if (!deckHeld && !document.hidden) shuffle(); }, 9000);
     }
-    if (deck) {
-      on(deck, 'pointerenter', event => { if (event.pointerType !== 'touch') deckHeld = true; });
-      on(deck, 'pointerleave', () => { deckHeld = false; });
+    if (tn) {
+      on(tn, 'pointerenter', event => { if (event.pointerType !== 'touch') deckHeld = true; });
+      on(tn, 'pointerleave', () => { deckHeld = false; });
       on(root.querySelector('.lh-shuffle'), 'click', () => { shuffle(); deckState(); });
     }
 
@@ -1073,6 +1204,24 @@ export function mountCollection(main) {
     const card = event.target.closest('[data-game]');
     if (card && card.dataset.game) openGame(card.dataset.game);
   });
+  // The hand of ten: the card pointed at (or focused) is lifted, and its name, line and facts show beside the words;
+  // the room takes its colours.
+  const play = root.querySelector('.lh-play');
+  if (play) {
+    const now = play.querySelector('.lh-play-now');
+    const cards = [...play.querySelectorAll('.lh-hand-card')];
+    let nowId = '';
+    const showNow = card => {
+      const id = card.dataset.id, g = gameById(id);
+      if (!g || id === nowId) return;
+      nowId = id;
+      paint(play, id);
+      cards.forEach(c => c.closest('li').classList.toggle('is-now', c === card));
+      now.innerHTML = `<div class="lh-play-now-in"><span>${two(cards.indexOf(card) + 1)} / ${two(cards.length)}</span><b>${esc(g.name)}</b><em>${esc(g.line || g.pitch)}</em><small>${esc(factsOf(g))}</small></div>`;
+    };
+    cards.forEach(card => { on(card, 'pointerenter', () => showNow(card)); on(card, 'focus', () => showNow(card)); });
+    if (cards[0]) showNow(cards[0]);
+  }
   // The showcase: the billboard moves on by itself (when its progress line under the current dot fills; pointing at
   // the billboard, or scrolling it out of sight, holds it), the rows scroll sideways a screen at a time, and choosing
   // how many are playing hides what doesn't fit everywhere, and starts the billboard over on what does.
@@ -1197,20 +1346,31 @@ export function mountCollection(main) {
     }
   };
   if (more) on(more.querySelector('button'), 'click', () => { expanded = true; arrange(); });
+  const load = el => el.querySelectorAll('img[data-src]').forEach(view => {
+    if (view.dataset.srcset) { view.srcset = view.dataset.srcset; view.removeAttribute('data-srcset'); }
+    view.src = view.dataset.src; view.removeAttribute('data-src');
+  });
+  // photos start loading a screen before they come into view, and show (the reveal) once they are in it
+  const near = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || e.target.hidden) return;
+    const first = e.target.querySelector('img.is-first[data-src]'); if (first) load({ querySelectorAll: () => [first] });
+    near.unobserve(e.target);
+  }), { rootMargin: '100% 0px' });
   const reveal = new IntersectionObserver(entries => entries.forEach(e => {
     if (!e.isIntersecting) return;
     e.target.classList.add('is-in');
-    e.target.querySelectorAll('img[data-src]').forEach(view => { view.src = view.dataset.src; view.removeAttribute('data-src'); });
+    load(e.target);
     reveal.unobserve(e.target);
   }), { rootMargin: '0px 0px -8% 0px' });
-  shots.forEach(el => reveal.observe(el));
+  // only once the wall is laid out, so each piece is watched where it really is
+  requestAnimationFrame(() => shots.forEach(el => { near.observe(el); reveal.observe(el); }));
   on(root.querySelector('.lh-filters'), 'click', event => {
     const button = event.target.closest('[data-filter]'); if (!button) return;
-    kind = button.dataset.filter; expanded = false;
+    kind = button.dataset.filter; expanded = !!root.dataset.sub; // the collection's own page always shows it all
     filters.forEach(f => f.setAttribute('aria-pressed', String(f === button)));
     shots.forEach(el => { el.classList.remove('is-in'); reveal.unobserve(el); });
     arrange();
-    requestAnimationFrame(() => shots.forEach(el => { if (!el.hidden) reveal.observe(el); }));
+    requestAnimationFrame(() => shots.forEach(el => { if (!el.hidden) { near.observe(el); reveal.observe(el); } }));
   });
   on(gallery, 'click', event => {
     const el = event.target.closest('.lh-shot'); if (!el) return;
@@ -1219,7 +1379,7 @@ export function mountCollection(main) {
   // A piece with several views dissolves from one to the next while it is on screen, each at its own pace.
   const onScreen = new Set();
   const watch = new IntersectionObserver(entries => entries.forEach(e => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target))), { threshold: 0.4 });
-  shots.forEach(el => { if (el.querySelector('.lh-dots')) watch.observe(el); });
+  shots.forEach(el => { if (el.querySelector('.lh-dots') && !el.hasAttribute('data-still')) watch.observe(el); });
   if (!reduced) {
     let tick = 0;
     every(() => {
@@ -1261,7 +1421,7 @@ export function mountCollection(main) {
 
   // Headings and the slides come in as they reach the screen.
   const seen = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
-  root.querySelectorAll('.lh-heading, .lh-tabs, .lh-bill, .lh-rail, .lh-ten').forEach(el => seen.observe(el));
+  root.querySelectorAll('.lh-heading, .lh-tabs, .lh-bill, .lh-rail, .lh-ten, .lh-play').forEach(el => seen.observe(el));
 
   // In-page links (the cover's buttons, a slide's link) glide.
   on(root, 'click', event => {

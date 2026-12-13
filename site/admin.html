@@ -72,7 +72,7 @@
 </head>
 <body>
 <header>
-  <h1>饭饭卢浮宫 · 收藏整理<small>拖动换顺序，点一下改大小和文字 · 照片按原本的比例排，不裁</small></h1>
+  <h1>饭饭卢浮宫 · 收藏整理<small>拖动换顺序，点一下改大小和文字 · 为了墙上没有空隙，照片会裁掉一点点（页面开发者模式里可以设「完整」和取景）</small></h1>
   <div class="seg" id="kinds" role="group" aria-label="只看"></div>
   <div class="seg" id="widths" role="group" aria-label="预览宽度">
     <button type="button" data-w="1240" aria-pressed="true">电脑</button><button type="button" data-w="760" aria-pressed="false">平板</button><button type="button" data-w="350" aria-pressed="false">手机</button>
@@ -95,7 +95,7 @@ import { layout, metrics, sizeOf } from '/gallery-pack.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const thumb = name => `/assets/louvre/${name.toLowerCase()}-s.jpg`;
+const thumb = name => `/assets/louvre/${name.toLowerCase()}-t.jpg`;
 const SIZE_CN = { s: '小', m: '中', l: '大', xl: '特大' };
 const SIZES = ['s', 'm', 'l', 'xl'];
 const KIND = { figure: '手办', plush: '玩偶', thing: '小物件' };

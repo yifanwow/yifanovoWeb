@@ -82,7 +82,7 @@
 @keyframes lh-nudge { 0%, 100% { transform:translateX(0); } 50% { transform:translateX(-4px); } }
 
 /* ---- 关于这个家 ---- */
-.lh-about { --slide-h:clamp(500px, 70vh, 660px); padding:16vh 0 8vh; overflow:hidden; }
+.lh-about { --slide-h:clamp(500px, 70vh, 660px); padding:13vh 0 3vh; overflow:hidden; }
 .lh-about .lh-heading { padding:0 var(--edge); max-width:none; }
 .lh-tabs { display:flex; align-items:center; gap:24px; margin:0 var(--edge) 32px; border-bottom:1px solid var(--line); }
 .lh-tabs [role="tablist"] { flex:1; display:flex; gap:clamp(20px, 3.4vw, 52px); overflow-x:auto; scrollbar-width:none; }
@@ -205,26 +205,50 @@
 
 /* 收藏: a fan of three */
 
-/* 桌游 (slide): a dozen small boxes as a board of tiles, on the colour of whichever one the light stopped on. */
+/* 桌游 (slide): a little pile of cards face down and one turned up for tonight, on its poster's colours (--pa accent,
+   --pb ambient: collection.js sets them from posters.json, eased by @property). The card back is the shuffle's on
+   /home/games. */
 @property --tone { syntax:'<color>'; inherits:true; initial-value:#15161d; }
-.lh-deck { aspect-ratio:auto; width:min(520px, 40vw); display:grid; place-items:center; padding:clamp(20px, 2.6vw, 34px); background:radial-gradient(110% 90% at 50% 42%, color-mix(in srgb, var(--tone), #fff 7%), color-mix(in srgb, var(--tone), #07080c 55%)); transition:--tone 1.2s ease; }
-.lh-deck-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:clamp(6px, .8vw, 10px); width:100%; }
-.lh-deck-tile { position:relative; aspect-ratio:1; padding:0; border:0; border-radius:3px; overflow:hidden; background:var(--tone); cursor:pointer; box-shadow:0 10px 22px -12px #000c; transition:opacity .45s, transform .6s var(--ease), box-shadow .45s; }
-.lh-deck-tile img { display:block; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
-.lh-deck.is-spinning .lh-deck-tile { opacity:.3; transition:opacity .12s, transform .3s var(--ease), box-shadow .12s; }
-.lh-deck.is-spinning .lh-deck-tile.is-lit { opacity:1; box-shadow:0 0 0 2px #e6dccb, 0 10px 22px -12px #000c; }
-.lh-deck.has-pick .lh-deck-tile:not(.is-picked) { opacity:.34; }
-.lh-deck-tile.is-picked { z-index:2; transform:scale(1.12); box-shadow:0 0 0 1px #e6dccbcc, 0 22px 40px -14px #000; }
-.lh-deck-tile:hover, .lh-deck-tile:focus-visible { opacity:1 !important; outline:none; }
-.lh-deck-tile:hover img, .lh-deck-tile:focus-visible img { transform:scale(1.08); }
+@property --pa { syntax:'<color>'; inherits:true; initial-value:#d9b56a; }
+@property --pb { syntax:'<color>'; inherits:true; initial-value:#1b1f1d; }
+.lh-tn { --cw:calc(var(--slide-h) * .72 * 600 / 1001); aspect-ratio:auto; width:min(540px, 40vw); display:grid; place-items:center; overflow:hidden; perspective:1500px; background:radial-gradient(90% 80% at 50% 46%, color-mix(in srgb, var(--pb), #fff 7%), color-mix(in srgb, var(--pb), #0a0b0a 64%)); transition:--pa 1s ease, --pb 1.2s ease; }
+.lh-tn::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg, #ffffff07 0 1px, transparent 1px 12px); pointer-events:none; }
+.lh-tn-pile, .lh-tn-card { grid-area:1 / 1; position:relative; width:var(--cw); aspect-ratio:600 / 1001; }
+.lh-tn-back { position:absolute; inset:0; display:grid; place-items:center; overflow:hidden; background:#191b1b; box-shadow:0 22px 44px -16px #000d, 0 0 0 1px #ffffff14; }
+.lh-tn-back::before { content:''; position:absolute; inset:6%; border:1px solid #e9dcc42e; background:repeating-linear-gradient(45deg, #e9dcc40b 0 1px, transparent 1px 10px); }
+.lh-tn-back i { position:relative; padding:.7em .8em; background:#191b1b; font:normal 700 calc(var(--cw) * .085)/1 Arial, 'Helvetica Neue', sans-serif; letter-spacing:-.02em; color:#ece6da; text-align:left; }
+.lh-tn-back em { font-family:Georgia, 'Times New Roman', serif; font-style:italic; font-weight:400; color:#d9b56a; }
+.lh-tn-pile .lh-tn-back { transition:transform .7s var(--ease); }
+.lh-tn-pile .lh-tn-back:nth-child(1) { transform:translate(-17%, 4%) rotate(-9deg); }
+.lh-tn-pile .lh-tn-back:nth-child(2) { transform:translate(15%, 3%) rotate(7deg); }
+.lh-tn-pile .lh-tn-back:nth-child(3) { transform:translate(-4%, -1%) rotate(-2.5deg); }
+.lh-tn.is-riffling .lh-tn-pile .lh-tn-back { animation:lh-riffle .26s ease-in-out 3 alternate; }
+.lh-tn.is-riffling .lh-tn-pile .lh-tn-back:nth-child(2) { animation-delay:.08s; }
+.lh-tn.is-riffling .lh-tn-pile .lh-tn-back:nth-child(3) { animation-delay:.16s; }
+@keyframes lh-riffle { to { translate:0 -12px; rotate:4deg; } }
+.lh-tn-card { z-index:2; display:block; transform:rotate(-1.5deg); transition:transform .8s var(--ease); }
+.lh-tn-card::before { content:''; position:absolute; inset:0; background:color-mix(in srgb, var(--pa) 34%, var(--pb)); transform:translate(12px, 12px) rotate(2.6deg); transition:transform .8s var(--ease), opacity .4s; }
+.lh-tn-card.is-down::before { opacity:0; }
+.lh-tn-in { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .64s cubic-bezier(.5, 0, .2, 1); }
+.lh-tn-card.is-down .lh-tn-in { transform:rotateY(180deg); }
+.lh-tn-face { position:absolute; inset:0; overflow:hidden; background:var(--pb); backface-visibility:hidden; -webkit-backface-visibility:hidden; box-shadow:0 30px 60px -20px #000e, 0 0 0 1px #ffffff14; }
+.lh-tn-face img { display:block; width:100%; height:100%; object-fit:cover; }
+.lh-tn-in > .lh-tn-back { transform:rotateY(180deg); backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.lh-tn.is-riffling .lh-tn-card { transform:translateY(-16px) rotate(3deg) scale(.96); }
+.lh-tn-card:focus-visible { outline:2px solid var(--pa); outline-offset:8px; }
+@media (hover:hover) {
+  .lh-slide.is-current .lh-tn-card:hover { transform:translateY(-8px) rotate(0deg) scale(1.03); }
+  .lh-slide.is-current .lh-tn-card:hover::before { transform:translate(18px, 16px) rotate(5deg); }
+}
 .lh-shuffle { align-self:flex-start; display:inline-flex; gap:10px; align-items:center; padding:9px 18px; border:1px solid #ffffff24; border-radius:99px; background:none; font:inherit; font-size:13px; letter-spacing:.2em; color:var(--ink); cursor:pointer; transition:border-color .4s, background .4s; }
 .lh-shuffle:hover { border-color:var(--accent); background:#ffffff08; }
 .lh-shuffle span { display:inline-block; transition:transform .6s var(--ease); }
 .lh-shuffle:hover span { transform:rotate(180deg); }
-.lh-pick-info { display:grid; gap:6px; margin:4px 0 8px; padding:16px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-.lh-pick-info b { font-weight:400; font-size:24px; letter-spacing:.06em; color:var(--ink); }
-.lh-pick-info span { font-size:13px; letter-spacing:.12em; color:var(--muted); }
-.lh-pick-info em { font-style:normal; font-size:14px; color:var(--accent); }
+.lh-pick-info { display:grid; gap:8px; margin:4px 0 10px; padding:4px 0 4px 18px; border-left:1px solid var(--pa); transition:--pa 1s ease, border-color 1s; }
+.lh-pick-info:empty { visibility:hidden; }
+.lh-pick-info b { font:700 clamp(23px, 2.1vw, 30px)/1.15 Arial, 'Helvetica Neue', 'PingFang SC', sans-serif; letter-spacing:-.01em; color:var(--ink); }
+.lh-pick-info em { font-style:normal; font-size:15px; line-height:1.7; color:var(--ink); opacity:.85; }
+.lh-pick-info span { font:12px/1.5 Arial, 'Helvetica Neue', 'PingFang SC', sans-serif; letter-spacing:.06em; color:var(--pa); }
 .lh-slide--games .lh-cta b { font-weight:400; color:var(--accent); }
 
 /* A game's box: the cut-out photo at its own proportions, or (until there is one) a made cover. No CSS filters
@@ -240,7 +264,7 @@
 .lh-game-art .lh-box.has-art img { width:100%; height:100%; object-fit:cover; }
 
 /* 桌游 (section): a showcase. Who's playing, a billboard in the colour of the game it shows, rows to scroll. */
-.lh-games { padding:12vh var(--edge) 10vh; }
+.lh-games { padding:min(7vh, 80px) var(--edge) min(4vh, 44px); }
 .lh-seats { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:1240px; margin:0 auto 22px; }
 .lh-seats > b { margin-right:10px; font-weight:400; font-size:11px; letter-spacing:.3em; color:var(--muted); }
 .lh-seats button { display:flex; align-items:baseline; gap:8px; padding:8px 16px; border:1px solid #ffffff1a; border-radius:99px; background:#ffffff06; font:inherit; font-size:13px; letter-spacing:.16em; color:var(--muted); cursor:pointer; transition:color .4s, border-color .4s, background .4s; }
@@ -390,14 +414,20 @@
 .lh-fan-head { position:absolute; left:34px; top:30px; z-index:30; pointer-events:none; }
 .lh-fan-head h3 { margin:10px 0 0; font-weight:400; font-size:22px; letter-spacing:.12em; color:var(--ink); }
 .lh-slide--fan .lh-cta { position:absolute; right:34px; top:34px; z-index:30; margin:0; }
-.lh-fan { --card:clamp(136px, 13.5vw, 200px); --gap:calc(var(--card) * .6); position:relative; flex:1; }
-.lh-fan-card { position:absolute; left:50%; top:15%; width:var(--card); aspect-ratio:9 / 16; margin-left:calc(var(--card) / -2); padding:0; border:0; border-radius:6px; background:#111218; overflow:hidden; box-shadow:0 0 0 1px #ffffff1c, 0 26px 40px -18px #000d, 0 2px 6px #0007; transform-origin:50% 70%; transform:rotate(var(--jit)) translateY(calc(var(--d) * -2px)) scale(.92); transition:transform 1.1s var(--ease), box-shadow .6s, opacity .6s; cursor:pointer; }
+.lh-fan { --gapr:.7; position:relative; flex:1; container-type:size; touch-action:pan-y; cursor:grab; }
+.lh-slide--fan.is-fan-drag .lh-fan { cursor:grabbing; }
+/* The cards are sized by the fan's own box: the front one, full size, takes four fifths of its height, centred a
+   little above the middle (the name goes under it); the rest sit on the same middle line, smaller each step out. */
+.lh-fan-card { --card:min(45cqh, 25cqw); position:absolute; left:50%; top:calc(46cqh - var(--card) * .889); width:var(--card); aspect-ratio:9 / 16; margin-left:calc(var(--card) / -2); padding:0; border:0; border-radius:6px; background:#111218; overflow:hidden; box-shadow:0 0 0 1px #ffffff1c, 0 26px 40px -18px #000d, 0 2px 6px #0007; transform-origin:50% 50%; transform:rotate(var(--jit)) translateY(calc(var(--d) * -2px)) scale(.7); transition:transform 1.1s var(--ease), box-shadow .6s, opacity .6s; cursor:pointer; }
 .lh-fan-card:after { content:''; position:absolute; inset:0; background:#07080c; opacity:calc(var(--ad, 0) * .14); transition:opacity .9s var(--ease); pointer-events:none; }
 .lh-fan-card img { width:100%; height:100%; object-fit:cover; pointer-events:none; }
-/* The row: a gentle arc (a little lower and a degree or two turned out at the ends), each step back a little smaller. */
-.lh-slide--fan.is-spread .lh-fan-card { transform:translateX(calc(var(--at) * var(--gap))) translateY(calc(var(--ad) * var(--ad) * 2.2px)) rotate(calc(var(--at) * 1.4deg)) scale(calc(1 - var(--ad) * .075)); transition:transform calc(1.5s + var(--d) * .18s) cubic-bezier(.16, 1, .3, 1) .3s, box-shadow .6s, opacity .6s; }
-.lh-slide--fan.is-open .lh-fan-card { transition:transform 1.1s cubic-bezier(.22, 1, .36, 1), box-shadow .8s, opacity .6s; }
-.lh-slide--fan.is-open .lh-fan-card.is-front { transform:translateY(-10px) scale(1.1); box-shadow:0 0 0 1px #ffffff33, 0 50px 70px -24px #000, 0 2px 6px #0007; cursor:zoom-in; }
+/* The row: every card on the same middle line, each step out smaller and only a little under the one before, so
+   each shows nearly whole. --x (in front-card widths) and --sc come from the script (fanPlace), fractional while
+   dragging. */
+.lh-slide--fan.is-spread .lh-fan-card { transform:translateX(calc(var(--x) * var(--card))) scale(var(--sc)); transition:transform calc(1.5s + var(--d) * .18s) cubic-bezier(.16, 1, .3, 1) .3s, box-shadow .6s, opacity .6s; }
+.lh-slide--fan.is-open .lh-fan-card { transition:transform .9s cubic-bezier(.22, 1, .36, 1), box-shadow .8s, opacity .6s; }
+.lh-slide--fan.is-fan-drag .lh-fan-card { transition:box-shadow .8s, opacity .6s; }
+.lh-slide--fan.is-open .lh-fan-card.is-front { box-shadow:0 0 0 1px #ffffff33, 0 50px 70px -24px #000, 0 2px 6px #0007; cursor:zoom-in; }
 .lh-slide--fan .lh-fan-card.is-wrap { opacity:0; transition:none !important; }
 .lh-fan-name { position:absolute; left:0; right:0; bottom:24px; z-index:30; margin:0; text-align:center; font-size:13px; letter-spacing:.24em; color:var(--muted); opacity:0; transform:translateY(6px); transition:opacity .5s, transform .6s var(--ease); pointer-events:none; }
 .lh-fan-name.is-on { opacity:1; transform:none; }
@@ -480,7 +510,7 @@
 .lh.is-dark .lh-stage .lh-slide--cinema:after { opacity:0 !important; }
 
 /* ---- 收藏: rows that fill the width, like drawers ---- */
-.lh-collection { padding:14vh var(--edge) 10vh; }
+.lh-collection { padding:min(7vh, 80px) var(--edge) min(4vh, 44px); }
 .lh-filters { display:flex; flex-wrap:wrap; gap:10px 36px; max-width:1240px; margin:0 auto 30px; }
 .lh-filters button { position:relative; display:flex; align-items:baseline; gap:8px; padding:8px 0; border:0; background:none; font-size:13px; letter-spacing:.22em; color:var(--muted); transition:color .4s; }
 .lh-filters small { font-size:10px; letter-spacing:.1em; color:var(--accent); opacity:.8; font-variant-numeric:tabular-nums; }
@@ -497,21 +527,30 @@
 .lh-shot.is-in .lh-shot-frame { clip-path:inset(0); }
 .lh-shot-frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; opacity:0; transform:scale(1.06); transition:opacity 1.8s ease, transform 2.6s var(--ease), filter .6s ease; }
 .lh-shot-frame img.is-on { opacity:1; transform:scale(1); }
+.lh-shot-frame img.is-first { object-fit:cover; object-position:var(--focus, 50% 50%); }
 .lh-shot:not(.is-in) .lh-shot-frame img.is-on { transform:scale(1.2); }
 .lh-shot-frame:hover img.is-on { transform:scale(1.035); filter:brightness(1.08); }
 .lh-dots { position:absolute; left:14px; bottom:14px; z-index:1; display:flex; gap:5px; pointer-events:none; }
 .lh-dots i { width:10px; height:2px; background:#ffffff55; transition:width .8s var(--ease), background .8s; }
 .lh-dots i.is-on { width:22px; background:var(--accent); }
-.lh-more { display:flex; justify-content:center; margin-top:8vh; }
+.lh-more { display:flex; justify-content:center; margin-top:min(5vh, 52px); }
 .lh-col-more { position:relative; z-index:2; margin-top:-90px; }
 .lh-more button { cursor:pointer; font:inherit; }
 .lh-more[hidden] { display:none; }
 .lh-more button { padding:15px 40px; border:1px solid #d7c4a380; background:none; font-size:12px; letter-spacing:.28em; color:var(--ink); transition:background .4s, color .4s; }
+/* the way into the collection's own page: a quiet link under the heading's words, and a button under the wall */
+.lh-intro > p { margin:0; }
+.lh-head-go { display:inline-flex; gap:10px; align-items:center; margin-top:12px; padding-bottom:5px; border-bottom:1px solid #d7c4a366; font-size:12px; letter-spacing:.24em; color:var(--ink); transition:color .4s, border-color .4s, gap .4s var(--ease); }
+.lh-head-go:hover { color:var(--accent); border-color:var(--accent); gap:16px; }
+.lh-col-go { margin-top:34px; }
+.lh-col-more:not([hidden]) + .lh-col-go { margin-top:26px; }
+.lh-col-go a { display:inline-flex; align-items:center; gap:10px; padding-bottom:6px; border-bottom:1px solid #d7c4a366; font-size:12px; letter-spacing:.24em; color:var(--muted); transition:color .4s, border-color .4s, gap .4s var(--ease); }
+.lh-col-go a:hover { color:var(--accent); border-color:var(--accent); gap:16px; }
 .lh-more b { font-weight:400; color:var(--accent); transition:color .4s; }
 .lh-more button:hover { background:var(--accent); color:var(--paper); }
 .lh-more button:hover b { color:var(--paper); }
 
-.lh-end { padding:18vh var(--edge) 12vh; display:flex; flex-direction:column; align-items:center; gap:18px; text-align:center; }
+.lh-end { padding:min(11vh, 120px) var(--edge) min(9vh, 90px); display:flex; flex-direction:column; align-items:center; gap:18px; text-align:center; }
 .lh-end p { font-size:clamp(20px, 2vw, 26px); letter-spacing:.3em; }
 .lh-end a { font-size:12px; letter-spacing:.2em; color:var(--muted); display:flex; gap:24px; border-bottom:1px solid var(--line); padding-bottom:8px; transition:color .4s; }
 .lh-end a:hover { color:var(--accent); }
@@ -553,7 +592,7 @@
   .lh-heading { grid-template-columns:1fr; margin-bottom:32px; }
   .lh-heading h2 { gap:14px; font-size:12px; letter-spacing:.4em; }
   .lh-heading h2 span { font-size:clamp(30px, 9vw, 40px); }
-  .lh-about { padding:11vh 0 6vh; }
+  .lh-about { padding:9vh 0 2vh; }
   .lh-tabs { gap:10px; margin-bottom:24px; }
   .lh-tabs [role="tab"] { font-size:13px; letter-spacing:.16em; }
   .lh-arrow { width:30px; height:30px; font-size:12px; }
@@ -588,8 +627,7 @@
   .lh-cat-facts { gap:12px 12px; }
   .lh-cat-facts dd { font-size:14px; }
   .lh-game-meta b { font-size:14px; }
-  .lh-deck { width:100%; max-height:none; }
-  .lh-deck-grid { grid-template-columns:repeat(4, 1fr); }
+  .lh-tn { --cw:min(48vw, 22vh); width:100%; height:calc(var(--cw) * 1001 / 600 + 70px); max-width:none; max-height:none; aspect-ratio:auto; }
   .lh-shelf { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:26px 12px; }
   .lh-bill { flex-direction:column; gap:16px; }
   .lh-bill-stage { width:100%; aspect-ratio:auto; border-radius:18px; }
@@ -611,7 +649,7 @@
   .lh-rail-track { grid-auto-columns:44vw; gap:12px; margin-top:-14px; padding-top:18px; padding-bottom:18px; }
   .lh-rail.is-top .lh-rail-track { grid-auto-columns:62vw; }
   .lh-seats > b { width:100%; margin:0 0 4px; }
-  .lh-games { padding-top:10vh; }
+  .lh-games { padding-top:6vh; }
   .lh-game-inner { grid-template-columns:1fr; gap:24px; padding:52px 20px 32px; }
   .lh-game-art { width:56%; }
   .lh-game-art .lh-box { position:relative; top:auto; }
@@ -619,8 +657,9 @@
   .lh-game-facts div:last-child { grid-column:1 / -1; }
   .lh-slide--fan { width:auto; }
   .lh-fan-head { position:static; padding:22px 20px 0; }
-  .lh-fan { --card:30vw; --gap:calc(var(--card) * .42); flex:none; height:70vw; }
-  .lh-fan-card { top:9%; }
+  .lh-fan { flex:none; height:min(76vw, 62svh); }
+  /* the row runs off the sides here: the front card and its neighbours are what show */
+  .lh-fan-card { --card:min(45cqh, 42cqw); }
   .lh-fan-name { position:static; margin:0 0 6px; min-height:1.6em; }
   .lh-slide--fan .lh-cta { position:static; margin:0 20px 24px; align-self:flex-start; }
   .lh-slide--cinema { width:auto; padding-top:18px; }
@@ -648,11 +687,11 @@
   .lh-cinema-foot { grid-template-columns:1fr; gap:18px; padding:16px 16px 40px; }
   .lh-steps b { font-size:11px; letter-spacing:.12em; }
   .lh-thumbs button { width:27px; height:48px; }
-  .lh-collection { padding-top:10vh; }
+  .lh-collection { padding-top:6vh; }
   .lh-filters { gap:8px 24px; margin-bottom:20px; }
   .lh-filters button { font-size:13px; letter-spacing:.16em; }
   .lh-dots { left:10px; bottom:10px; }
-  .lh-more { margin-top:6vh; }
+  .lh-more { margin-top:4vh; }
   .hs-viewer { padding:54px 10px 70px; }
   .hv-prev, .hv-next { top:auto; bottom:10px; translate:none; }
   .hv-prev { left:calc(50% - 58px); } .hv-next { right:calc(50% - 58px); }
@@ -676,25 +715,85 @@
 .ln .ln-cn { font-size:25px; letter-spacing:.24em; }
 .ln .ln-en { font-size:7px; letter-spacing:.32em; fill:var(--muted); }
 
-/* The games on the 家居 page: a quiet wall of the ten, two rows of five (two across on a phone, sliding sideways). */
-.lh-ten { list-style:none; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:clamp(12px, 1.4vw, 20px); max-width:1100px; margin:0 auto; padding:0; }
-.lh-ten li { opacity:0; transform:translateY(24px); transition:opacity 1s ease calc(var(--n) * 70ms), transform 1.2s var(--ease) calc(var(--n) * 70ms), filter .6s ease; }
-.lh-games.is-in .lh-ten li, .lh-ten.is-in li { opacity:1; transform:none; }
-.lh-ten-tile { display:grid; gap:10px; width:100%; padding:0; border:0; background:none; text-align:left; color:inherit; cursor:pointer; }
-.lh-ten-box { display:block; aspect-ratio:1; overflow:hidden; border-radius:3px; background:var(--tone, #15161d); transition:transform .7s var(--ease), box-shadow .7s var(--ease); }
-.lh-ten-box img { display:block; width:100%; height:100%; transition:transform 1.2s var(--ease); }
-.lh-ten-name { display:flex; align-items:baseline; gap:8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; letter-spacing:.1em; color:var(--muted); transition:color .4s; }
-.lh-ten-name i { font-style:normal; font-size:10px; letter-spacing:.14em; color:var(--accent); opacity:.7; font-variant-numeric:tabular-nums; }
-.lh-ten-tile:focus-visible { outline:none; }
-.lh-ten-tile:focus-visible .lh-ten-box { outline:1px solid var(--accent); outline-offset:4px; }
+/* 桌游 on the 家居 page, in the posters' own language (as on /home/games): a dark grey-green room let into the starry
+   page, from edge to edge; the big words; the ten opened most as a hand of cards, fanned. The room and the words
+   take the colours of the card pointed at (--pa, --pb). */
+.lh-games.lh-play { --pa:#d9b56a; --pb:#1b1f1d; --gs:Arial, 'Helvetica Neue', 'PingFang SC', 'Microsoft Yahei', sans-serif; --gc:'Yifanovo Serif', 'Songti SC', 'STSong', serif; position:relative; margin:min(8vh, 90px) 0; padding:0; overflow:hidden; background:#141615; border-block:1px solid #353a34; color:#eeeee8; font:14px/1.6 var(--gs); -webkit-font-smoothing:antialiased; transition:--pa .8s ease, --pb 1.4s ease; }
+.lh-play::before { content:''; position:absolute; inset:0; background:radial-gradient(55% 80% at 74% 56%, color-mix(in srgb, var(--pb) 90%, transparent), transparent 72%); pointer-events:none; }
+.lh-play-in { position:relative; display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 8fr); gap:4vw; align-items:center; max-width:1560px; margin:0 auto; padding:clamp(76px, 12vh, 140px) var(--edge); }
+.lh-play-copy > * { opacity:0; transform:translateY(22px); transition:opacity 1s ease, transform 1.2s var(--ease); }
+.lh-play-copy > :nth-child(2) { transition-delay:.08s; }
+.lh-play-copy > :nth-child(3) { transition-delay:.16s; }
+.lh-play-copy > :nth-child(n + 4) { transition-delay:.24s; }
+.lh-play.is-in .lh-play-copy > * { opacity:1; transform:none; }
+.lh-play-eyebrow { display:flex; align-items:center; gap:13px; margin:0; font-size:12px; font-weight:500; letter-spacing:.15em; text-transform:uppercase; }
+.lh-play-eyebrow i { flex:none; width:24px; height:1px; background:var(--pa); }
+.lh-play h2 { margin:clamp(20px, 3vh, 32px) 0 0; font:500 clamp(58px, 6.2vw, 106px)/.86 var(--gs); letter-spacing:-.085em; color:#eeeee8; }
+.lh-play h2 em { font-family:Georgia, 'Times New Roman', serif; font-weight:400; font-size:.91em; letter-spacing:-.065em; color:var(--pa); }
+.lh-play-lede { margin:30px 0 0; padding-left:20px; border-left:2px solid var(--pa); font:16px/1.9 var(--gc); color:#a0a69f; }
+.lh-play-now { min-height:132px; margin:34px 0 0; padding-top:22px; border-top:1px solid #353a34; }
+.lh-play-now-in { display:grid; gap:6px; animation:lh-play-now .6s var(--ease) both; }
+.lh-play-now span { font-size:11px; letter-spacing:.16em; color:var(--pa); font-variant-numeric:tabular-nums; }
+.lh-play-now b { font-size:clamp(24px, 2.1vw, 32px); font-weight:700; line-height:1.15; letter-spacing:-.01em; }
+.lh-play-now em { font:15px/1.7 var(--gc); font-style:normal; color:#dcdcd4; }
+.lh-play-now small { font-size:12px; letter-spacing:.06em; color:#a0a69f; }
+@keyframes lh-play-now { from { opacity:0; transform:translateY(8px); } }
+.lh-play-go { display:flex; flex-wrap:wrap; gap:16px 34px; margin:24px 0 0; }
+.lh-play-go a { display:inline-flex; align-items:center; gap:20px; padding:0 0 7px; border-bottom:1px solid #353a34; color:#eeeee8; text-decoration:none; font-size:14px; transition:color .4s, border-color .4s; }
+.lh-play-go a b { font-weight:500; color:var(--pa); }
+.lh-play-go a span[aria-hidden] { font-size:18px; font-weight:300; transition:transform .5s var(--ease); }
+.lh-play-go a:hover { color:var(--pa); border-color:var(--pa); }
+.lh-play-go a:hover span[aria-hidden] { transform:translateX(5px); }
+.lh-play-go a:focus-visible { outline:2px solid var(--pa); outline-offset:6px; }
+.lh-play-hand { position:relative; min-width:0; container-type:inline-size; }
+.lh-play-label { display:flex; justify-content:space-between; margin:0; padding-bottom:12px; border-bottom:1px solid #353a34; font-size:12px; letter-spacing:.15em; color:#a0a69f; }
+.lh-play-label span { color:var(--pa); font-variant-numeric:tabular-nums; }
+/* the hand: each card shows its left side, the next one over it, all on an arc */
+.lh-hand { --cw:min(196px, calc(100cqw / (1.75 + (var(--n) - 1) * .36))); list-style:none; display:flex; justify-content:center; margin:0; padding:clamp(50px, 7vh, 80px) 0 clamp(40px, 6vh, 70px); }
+.lh-hand li { --t:calc(var(--k) - (var(--n) - 1) / 2); --pa:#d9b56a; --pb:#2a2d2b; position:relative; flex:none; width:var(--cw); margin-left:calc(var(--cw) * -.64); transform-origin:50% 100%; transform:translateY(calc(var(--t) * var(--t) * 2.2px)) rotate(calc(var(--t) * 2.4deg)); transition:translate .6s var(--ease), --pa .6s, --pb .6s; }
+.lh-hand li:first-child { margin-left:0; }
+.lh-hand-card { position:relative; display:block; color:inherit; text-decoration:none; opacity:0; transition:transform .6s var(--ease); }
+.lh-play.is-in .lh-hand-card { opacity:1; animation:lh-deal 1.1s var(--ease) calc(var(--k) * 70ms + .2s) backwards; }
+@keyframes lh-deal { from { opacity:0; transform:translate(calc((var(--n) - 1 - var(--k)) * var(--cw) * .36 + 80px), 50px) rotate(10deg); } }
+.lh-hand-art { position:relative; display:block; aspect-ratio:600 / 1001; }
+.lh-hand-art::before { content:''; position:absolute; inset:0; background:color-mix(in srgb, var(--pa) 28%, var(--pb)); transform:translate(8px, 9px) rotate(1.8deg); transition:transform .6s var(--ease); }
+.lh-hand-art img { position:relative; display:block; width:100%; height:100%; object-fit:cover; box-shadow:-14px 0 28px -14px #000d, 0 0 0 1px #ffffff12; transition:filter .5s, box-shadow .6s; }
+.lh-hand-card em { position:absolute; left:8px; top:8px; padding:2px 7px; border-radius:99px; background:#000b; font:500 10px/1.5 var(--gs); font-style:normal; letter-spacing:.1em; color:var(--pa); }
+.lh-hand-card b { display:none; }
+.lh-hand-card:focus-visible { outline:2px solid var(--pa); outline-offset:6px; }
 @media (hover:hover) {
-  .lh-ten-tile:hover .lh-ten-box { transform:translateY(-6px) scale(1.05); box-shadow:0 30px 60px -24px #000, 0 0 70px -12px var(--tone, #000); }
-  .lh-ten-tile:hover .lh-ten-box img { transform:scale(1.08); }
-  .lh-ten-tile:hover .lh-ten-name { color:var(--ink); }
-  .lh-ten:has(.lh-ten-tile:hover) li:not(:has(.lh-ten-tile:hover)) { filter:brightness(.42) saturate(.6); }
+  .lh-hand li:hover, .lh-hand li:focus-within { z-index:20; }
+  .lh-hand li:is(:hover, :focus-within) .lh-hand-card { transform:translateY(-38px) rotate(calc(var(--t) * -2.4deg)) scale(1.16); }
+  .lh-hand li:is(:hover, :focus-within) .lh-hand-art::before { transform:translate(15px, 15px) rotate(5deg); }
+  .lh-hand li:is(:hover, :focus-within) .lh-hand-art img { box-shadow:0 34px 60px -20px #000, 0 0 0 1px #ffffff1f; }
+  .lh-hand li:hover ~ li { translate:calc(var(--cw) * .34) 0; }
+  .lh-hand li:has(~ li:hover) { translate:calc(var(--cw) * -.34) 0; }
+  .lh-hand:has(li:hover) li:not(:hover) .lh-hand-art img { filter:brightness(.5) saturate(.7); }
+}
+@media (prefers-reduced-motion:reduce) { .lh-play.is-in .lh-hand-card { animation:none; } }
+@media (max-width:1100px) {
+  .lh-play-in { grid-template-columns:minmax(0, 1fr); gap:20px; }
+  .lh-play-copy { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:5vw; align-items:end; }
+  .lh-play-eyebrow, .lh-play h2 { grid-column:1; }
+  .lh-play-lede, .lh-play-now, .lh-play-go { grid-column:2; }
+  .lh-play-eyebrow { grid-row:1; }
+  .lh-play h2 { grid-row:2 / span 3; align-self:start; }
+  .lh-play-lede { grid-row:2; margin-top:0; }
+  .lh-play-now { grid-row:3; min-height:0; margin-top:22px; }
+  .lh-play-go { grid-row:4; }
 }
 @media (max-width:760px) {
-  .lh-ten { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:40vw; gap:10px; margin:0 calc(var(--edge, 20px) * -1); padding:0 var(--edge, 20px); overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:0 var(--edge, 20px); scrollbar-width:none; }
-  .lh-ten::-webkit-scrollbar { display:none; }
-  .lh-ten li { scroll-snap-align:start; }
+  .lh-games.lh-play { margin:60px 0; }
+  .lh-play-in { padding:64px var(--edge) 50px; }
+  .lh-play-copy { display:block; }
+  .lh-play h2 { font-size:clamp(54px, 16vw, 84px); }
+  .lh-play-lede { margin-top:36px; }
+  .lh-play-now { display:none; }
+  .lh-play-hand { order:2; }
+  .lh-hand { --cw:44vw; justify-content:flex-start; gap:18px; margin:0 calc(var(--edge) * -1); padding:24px var(--edge) 26px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:0 var(--edge); scrollbar-width:none; }
+  .lh-hand::-webkit-scrollbar { display:none; }
+  .lh-hand li { margin-left:0; transform:rotate(-1.2deg); scroll-snap-align:start; }
+  .lh-hand li:nth-child(even) { transform:rotate(1.2deg); }
+  .lh-play.is-in .lh-hand-card { animation:none; }
+  .lh-hand-card b { display:block; margin-top:18px; font-size:15px; font-weight:700; }
 }

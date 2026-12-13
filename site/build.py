@@ -10,10 +10,11 @@ OUT = ROOT / 'dist'
 # Start from empty, so a file taken out of the site is not left behind in the export (and then published).
 shutil.rmtree(OUT, ignore_errors=True)
 OUT.mkdir()
-# Kept for the local preview only, never published: the 影音 slide's clip, music and still are cut from a commercial
-# film. The export drops them, and the slide's links to them, so online it shows as an ordinary photo slide.
-PRIVATE = {'/assets/cinema-film.mp4', '/assets/cinema-music.m4a', '/assets/cinema-poster.webp'}
-FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'gallery-pack.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'content.json', 'collection.json']
+# Files kept for the local preview only: the export drops them, and the page's links to them. Empty since 2026-12-12:
+# the 影音 slide's clip, music and still (cut from a commercial film) are published, as the site's owner decided.
+# They stay out of git (.gitignore), so the public repository does not carry them.
+PRIVATE = set()
+FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'content.json', 'collection.json']
 for name in FILES:
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)

@@ -31,7 +31,7 @@ export function mountAmbient(body) {
     ctx.lineWidth=.6;ctx.strokeStyle='rgba(169,181,229,.065)';
     for(const points of clusters){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*width+px*4,y*height-shift*.3):ctx.moveTo(x*width+px*4,y*height-shift*.3));ctx.stroke();}
   }
-  function loop(time){raf=0;if(document.hidden||reduced)return;if(time-last>50&&!/theme-(poetry|index|project)\b/.test(body.className)){last=time;draw(time);}raf=requestAnimationFrame(loop);} // the poetry page and homepage hide the stars, so skip drawing there
+  function loop(time){raf=0;if(document.hidden||reduced)return;if(time-last>50&&!/theme-(poetry|index|project)\b|\bis-games\b/.test(body.className)){last=time;draw(time);}raf=requestAnimationFrame(loop);} // the poetry page and homepage hide the stars, so skip drawing there
   function start(){if(!document.hidden&&!reduced&&!raf)raf=requestAnimationFrame(loop);else if(reduced)draw(0);}
   function resize(){width=innerWidth;height=screenHeight();ctx=setupCanvas(canvas,width,height);draw(performance.now());start();}
   const on=(target,name,fn,options={})=>target.addEventListener(name,fn,{...options,signal:controller.signal});
