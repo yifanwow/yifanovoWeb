@@ -1503,3 +1503,22 @@
   .lh-hand-say span { flex:1 0 100%; margin-bottom:4px; font-size:12px; line-height:1.6; color:#a0a69f; }
   .lh-hand-say i { padding:2px 8px; border:1px solid color-mix(in srgb, var(--pa) 45%, transparent); border-radius:99px; font:500 10px/1.6 var(--gs); letter-spacing:.04em; white-space:nowrap; color:#eeeee8; background:color-mix(in srgb, var(--pa) 10%, transparent); }
 }
+
+/* ---- Round 27 ---- */
+/* The viewer's frame is sized from the photo's own shape (--r, width over height): as tall as the room above the
+   caption allows, or as wide as the screen. Left to the browser, Safari kept the frame as wide as the photo was
+   before it was shrunk to fit, with an empty strip beside it. */
+.hs-viewer { --room:max(46dvh, min(74dvh, 96dvh - 254px)); --pad:6px; }
+.hv-frame { box-sizing:border-box; flex:none; width:min(100%, (var(--room) - 2 * var(--pad)) * var(--r, .75) + 2 * var(--pad)); padding:var(--pad); }
+.hs-viewer .hv-frame img { flex:none; width:100%; height:auto; max-width:none; max-height:none; min-height:0; aspect-ratio:var(--r, .75); object-fit:cover; }
+@media (max-width:860px) {
+  .hs-viewer { --pad:5px; --room:max(40dvh, 100dvh - max(64px, env(safe-area-inset-top) + 56px) - max(18px, env(safe-area-inset-bottom) + 10px) - 192px); }
+}
+/* Phones: the cover's wall lies flat, its columns upright and every photo its true shape (on a tall narrow screen the
+   lean only looked like stretched photos); the dark under the words is lighter and starts lower. */
+@media (max-width:860px) {
+  .lh-wall-tilt { width:max(190vw, 1130px); height:auto; top:0; bottom:0; gap:12px; transform:translateX(-50%); }
+  .lh-wall { -webkit-mask-image:linear-gradient(180deg, transparent calc(var(--head) * .3), #000 calc(var(--head) + 110px), #000 74%, transparent 100%); mask-image:linear-gradient(180deg, transparent calc(var(--head) * .3), #000 calc(var(--head) + 110px), #000 74%, transparent 100%); }
+  .lh-veil { background:linear-gradient(0deg, #0b0c11e6 0%, #0b0c11c2 24%, #0b0c1166 42%, #0b0c1114 60%, transparent 76%); }
+  .lh-cover-lede { color:#c9c5cf; text-shadow:0 0 14px #0b0c11; }
+}

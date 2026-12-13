@@ -477,7 +477,7 @@ export function mountCollection(main) {
     list = entries; at = (index + list.length) % list.length;
     const entry = list[at];
     const [w, h] = photoSizes[entry.name] || [900, 1200];
-    const swap = () => { picture.src = src(entry.name, 'l'); picture.alt = entry.title; picture.width = w; picture.height = h; };
+    const swap = () => { picture.src = src(entry.name, 'l'); picture.alt = entry.title; picture.width = w; picture.height = h; picture.parentNode.style.setProperty('--r', w / h); };
     if (viewer.open && !reduced) {
       picture.classList.add('is-out');
       setTimeout(() => { swap(); picture.decode().catch(() => {}).finally(() => picture.classList.remove('is-out')); }, 260);
