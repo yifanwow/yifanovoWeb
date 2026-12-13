@@ -14,7 +14,7 @@ OUT.mkdir()
 # the 影音 slide's clip, music and still (cut from a commercial film) are published, as the site's owner decided.
 # They stay out of git (.gitignore), so the public repository does not carry them.
 PRIVATE = set()
-FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'content.json', 'collection.json']
+FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'devices.js', 'content.json', 'collection.json']
 for name in FILES:
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)
@@ -48,9 +48,59 @@ data = json.loads((ROOT / 'content.json').read_text())
 routes = ['home', 'home/collection', 'home/games', 'poetry', 'article', 'project', 'photos']
 routes += ['poetry/' + p['id'] for p in data['poems']]
 routes += ['article/' + p['id'] for p in data['articles']]
+# What search engines see before any script runs: each 家居 page its own title and description (both its names,
+# 饭饭卢浮宫 and 西雅图卢浮宫, so a search for either finds it), its address, its card for links shared elsewhere, and
+# on /home what the place is (schema.org). The page's script replaces the few lines in <main> as soon as it runs.
+SITE = 'https://yifanovo.com'
+col = json.loads((ROOT / 'collection.json').read_text())
+NAME, ALIAS, EN = col['name'], col.get('alias', ''), col['en']
+both = f'{NAME}（{ALIAS}）' if ALIAS else NAME
+pieces, games = len(col['collection']['items']), len(col.get('games', {}).get('items', []))
+maps = next((h for _, h in col['cover']['actions'] if 'maps' in h), '')
+home_desc = f'{both}，{EN}：西雅图一个家里的私人收藏馆。{pieces} 件手办与收藏、{games} 盒桌游、猫咪买米、电影夜和跟着音乐变色的全屋灯光。'
+META = {
+    'home': (f'{NAME} · {ALIAS} {EN} · 叙己 Yifanovo', home_desc),
+    'home/collection': (f'收藏 · {both} · 叙己 Yifanovo', f'{both}的收藏：{pieces} 件手办、玩偶和小物件，每一件都有它的故事。'),
+    'home/games': (f'桌游 · {both} · 叙己 Yifanovo', f'{both}的桌游柜：{games} 盒桌游，玩法速览、五维图和今晚推荐。'),
+}
+esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+base = (OUT / 'index.html').read_text()
+def page_for(route):
+    if route not in META:
+        return base
+    title, desc = META[route]
+    url = f'{SITE}/{route}'
+    head = (f'<title>{esc(title)}</title>\n    <link rel="canonical" href="{url}">\n'
+            f'    <meta property="og:type" content="website">\n    <meta property="og:site_name" content="叙己 Yifanovo">\n'
+            f'    <meta property="og:title" content="{esc(title)}">\n    <meta property="og:description" content="{esc(desc)}">\n'
+            f'    <meta property="og:url" content="{url}">\n    <meta property="og:image" content="{SITE}/assets/caer-fannos.png">\n'
+            f'    <meta name="keywords" content="{esc(NAME)},{esc(ALIAS)},{esc(EN)},西雅图,Seattle,私人收藏,手办,桌游">')
+    if route == 'home':
+        place = {'@context': 'https://schema.org', '@type': 'TouristAttraction', 'name': NAME,
+                 'alternateName': [x for x in (ALIAS, EN, 'Seattle Louvre') if x], 'description': desc, 'url': url,
+                 'image': f'{SITE}/assets/caer-fannos.png',
+                 'address': {'@type': 'PostalAddress', 'addressLocality': 'Seattle', 'addressRegion': 'WA', 'addressCountry': 'US'}}
+        if maps:
+            place['sameAs'] = [maps]
+            place['hasMap'] = maps
+        head += '\n    <script type="application/ld+json">' + json.dumps(place, ensure_ascii=False).replace('</', '<\\/') + '</script>'
+    html = base.replace('<title>叙己 Yifanovo</title>', head, 1)
+    html = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', html, count=1)
+    pre = (f'<div class="loading prerender"><h1>{esc(NAME)}</h1><p>{esc(ALIAS)} · {esc(EN)}</p><p>{esc(desc)}</p>'
+           f'<p><a href="/home">{esc(NAME)}</a> · <a href="/home/collection">收藏</a> · <a href="/home/games">桌游</a></p></div>')
+    return html.replace('<p class="loading">正在翻开这一页…</p>', pre, 1)
+assert '<title>叙己 Yifanovo</title>' in base and '<p class="loading">正在翻开这一页…</p>' in base
 for route in routes:
     page = OUT / route / 'index.html'
     page.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(OUT / 'index.html', page)
+    page.write_text(page_for(route))
 shutil.copy2(OUT / 'index.html', OUT / '404.html')
+
+# robots.txt and sitemap.xml: every page, the 家居 ones first; the admin pages and the board's API left out
+(OUT / 'robots.txt').write_text(f'User-agent: *\nDisallow: /admin\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n')
+from datetime import date
+today = date.today().isoformat()
+urls = [('', '1.0'), ('home', '0.9'), ('home/collection', '0.8'), ('home/games', '0.8')] + [(r, '0.5') for r in routes if r not in META]
+(OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + ''.join(f'  <url><loc>{SITE}/{r}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>\n' for r, p in urls) + '</urlset>\n')
 print(f'Exported homepage and {len(routes)} routes to {OUT} (version {VERSION})')

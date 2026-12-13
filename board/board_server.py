@@ -9,6 +9,8 @@ The Home Assistant token stays here: the browser never sees it.
   GET  /api/board/game   {"players": [{"name", "score"}], "winners": [i], "seps": [c, c, c], "game", "title", "scored", "at"}  public (the board shows it anyway)
   POST /api/board/pin    {"pin"}                          -> {"ok": true} or 403
   POST /api/board/send   {"pin", "rows", "game"?}         -> {"ok": true, "rows"}   rows go to the board; game is kept
+  GET  /api/board/pets   {"total", "today", "days": {"YYYY-MM-DD": n}}   how many times 买米 has been petted, by everyone
+  POST /api/board/pets   {"n": 1-30}                      -> the same, after adding n (the 家居 page sends taps in batches)
 
 Runs on the NAS beside the site (nginx sends /api/board to it), configured by environment:
   HA_URL (http://192.168.1.19:8123)  HA_TOKEN or HA_TOKEN_FILE  BOARD_DEVICE (HA device id)  BOARD_PIN
@@ -37,14 +39,53 @@ MAX_BODY = 16 * 1024
 MAX_PLAYERS = 8
 FAIL_LIMIT, FAIL_WINDOW = 8, 15 * 60  # wrong PINs from one address before it has to wait
 FAIL_ALL = 40  # and from everyone together (addresses can be made up): then sending waits for everyone
+PET_BATCH = 30  # taps one request may add
+PET_LIMIT, PET_WINDOW = 300, 60  # taps from one address in a minute: more is someone's script, not a hand
 
 
 def blank():
     return [[0] * COLS for _ in range(ROWS)]
 
 
+class Pets:
+    """How many times 买米 has been petted on the 家居 page, by everyone: the total and each day's, kept in a file."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.lock = threading.Lock()
+        self.recent = {}
+        try:
+            data = json.loads(self.path.read_text())
+            self.total, self.days = int(data.get('total', 0)), {str(k): int(v) for k, v in data.get('days', {}).items()}
+        except (OSError, ValueError, AttributeError):
+            self.total, self.days = 0, {}
+
+    def view(self):
+        today = time.strftime('%Y-%m-%d')
+        return {'total': self.total, 'today': self.days.get(today, 0), 'days': dict(sorted(self.days.items())[-60:])}
+
+    def add(self, n, who):
+        """Adds n taps from who; returns how many it took (fewer once that address has tapped too much this minute)."""
+        with self.lock:
+            now = time.time()
+            recent = [(t, k) for t, k in self.recent.get(who, []) if now - t < PET_WINDOW]
+            n = max(0, min(n, PET_LIMIT - sum(k for _, k in recent)))
+            if len(self.recent) > 5000:  # forget the quiet addresses
+                self.recent = {w: v for w, v in self.recent.items() if v and now - v[-1][0] < PET_WINDOW}
+            if n:
+                self.recent[who] = recent + [(now, n)]
+                today = time.strftime('%Y-%m-%d')
+                self.total += n
+                self.days[today] = self.days.get(today, 0) + n
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.path.with_suffix('.tmp')
+                tmp.write_text(json.dumps({'total': self.total, 'days': self.days}))
+                tmp.replace(self.path)
+            return n
+
+
 class Board:
-    def __init__(self, ha_url, token, device, pin, state_path, sensor='sensor.vestaboard_message', dry=False, origins=()):
+    def __init__(self, ha_url, token, device, pin, state_path, sensor='sensor.vestaboard_message', dry=False, origins=(), pets_path=None):
         self.ha_url, self.token, self.device, self.pin = ha_url.rstrip('/'), token, device, str(pin or '')
         self.sensor, self.dry = sensor, dry
         self.state_path = Path(state_path)
@@ -54,6 +95,7 @@ class Board:
         self.fails = {}
         self.origins = {o.strip().lower() for o in origins if o.strip()}
         self.last_send = 0.0
+        self.pets = Pets(pets_path or self.state_path.with_name('pets.json'))
 
     # ---- Home Assistant ----
     def ha(self, method, path, body=None):
@@ -167,15 +209,29 @@ def respond(board, method, path, headers, body, who):
                 return 200, board.read()
             if path == '/api/board/game':
                 return 200, board.game()
+            if path == '/api/board/pets':
+                return 200, board.pets.view()
         except Exception:
             return 502, {'error': 'board unavailable'}
         return 404, {'error': 'not found'}
+    origin = urlsplit(headers.get('Origin') or '').netloc.lower()
+    hosts = {(headers.get('Host') or '').lower(), (headers.get('X-Forwarded-Host') or '').lower()} | board.origins
+    if path == '/api/board/pets':
+        # only the 家居 page (X-Pet, and any Origin is this site), a few taps at a time
+        if headers.get('X-Pet') != '1' or (origin and origin not in hosts):
+            return 403, {'error': 'forbidden'}
+        try:
+            n = json.loads(body or b'{}').get('n')
+        except (ValueError, AttributeError):
+            return 400, {'error': 'bad json'}
+        if not (isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= PET_BATCH):
+            return 400, {'error': f'n: 1 to {PET_BATCH}'}
+        took = board.pets.add(n, who)
+        return (200 if took else 429), {**board.pets.view(), 'took': took}
     if path not in {'/api/board/pin', '/api/board/send'}:
         return 404, {'error': 'not found'}
     # Only the board page: it sends X-Board (a page elsewhere cannot without a permission this server never gives),
     # and any Origin it sends is this site.
-    origin = urlsplit(headers.get('Origin') or '').netloc.lower()
-    hosts = {(headers.get('Host') or '').lower(), (headers.get('X-Forwarded-Host') or '').lower()} | board.origins
     if headers.get('X-Board') != '1' or (origin and origin not in hosts):
         return 403, {'error': 'forbidden'}
     if not board.allowed(who):
@@ -210,7 +266,7 @@ def from_env():
     return Board(os.environ.get('HA_URL', 'http://192.168.1.19:8123'), token, os.environ.get('BOARD_DEVICE', ''),
                  os.environ.get('BOARD_PIN', ''), os.environ.get('BOARD_STATE', '/data/game.json'),
                  os.environ.get('BOARD_SENSOR', 'sensor.vestaboard_message'), os.environ.get('BOARD_DRY') == '1',
-                 os.environ.get('BOARD_ORIGINS', '').split(','))
+                 os.environ.get('BOARD_ORIGINS', '').split(','), os.environ.get('BOARD_PETS') or None)
 
 
 class Handler(BaseHTTPRequestHandler):

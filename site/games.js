@@ -249,7 +249,6 @@ const rulesCopy = (g, onStage, inShuffle) => `<div class="gx-rules-top"><div cla
       <ol>${(g.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol>
       <div class="gx-rules-go">
         ${g.sheets && g.sheets.length ? `<button type="button" class="gx-text" data-sheets>看说明书 · ${g.sheets.length} 页 <span class="gx-plus" aria-hidden="true">→</span></button>` : ''}
-        ${onStage ? '' : `<button type="button" class="gx-text" data-stage="${g.id}">放上展台 <span class="gx-plus" aria-hidden="true">↑</span></button>`}
         <button type="button" class="gx-text" data-shuffle-rules aria-pressed="${inShuffle}"><span data-shuffle-label>${inShuffle ? '已在洗牌里' : '放进洗牌'}</span> <span class="gx-plus" aria-hidden="true">${inShuffle ? '✓' : '＋'}</span></button>
         <a class="gx-text" href="/home/board#score-${g.id}">用计分版记这局 <span class="gx-plus" aria-hidden="true">→</span></a>
       </div>
@@ -278,7 +277,7 @@ export function mountGames(main) {
     const inner = $('.gx-poster-in');
     inner.dataset.poster = id; fill(inner, id);
     const around = $('.gx-poster .gx-props'); if (around && around.dataset.props !== id) { around.dataset.props = id; propsInto(around); }
-    $('[data-full]').setAttribute('aria-label', `看 ${g.name} 的完整海报`);
+    $('[data-full]').setAttribute('aria-label', matchMedia('(max-width: 760px)').matches ? `看 ${g.name} 的玩法速览` : `看 ${g.name} 的完整海报`);
     $('[data-full]').classList.toggle('is-standin', !posters[id]);
     $$('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pick === id)));
     syncPicks();
@@ -296,7 +295,7 @@ export function mountGames(main) {
 
   // The dialogs.
   const rules = $('.gx-rules'), full = $('.gx-full'), book = $('.gx-book'), deck = $('.gx-deck');
-  const open = dialog => { dialog.showModal(); document.documentElement.style.overflow = 'hidden'; };
+  const open = dialog => { dialog.showModal(); dialog.tabIndex = -1; dialog.focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden'; };
   const openRules = id => {
     const g = byId[id];
     if (!g) return;
@@ -318,8 +317,6 @@ export function mountGames(main) {
   });
   on(rules, 'click', e => {
     if (e.target.closest('[data-sheets]')) return openBook(rules.dataset.game);
-    const stage = e.target.closest('[data-stage]');
-    if (stage) { rules.close(); toStage(stage.dataset.stage); }
   });
   // The rule sheets kept for a game: a layer of their own over the rules, page under page, back to the rules.
   const pages = book.querySelector('.gx-book-pages'), count = book.querySelector('.gx-book-count');
@@ -336,8 +333,11 @@ export function mountGames(main) {
   on(book.querySelector('.gx-book-back'), 'click', () => book.close());
   on(book, 'click', e => { if (e.target === book) book.close(); });
   on($('[data-rules]'), 'click', () => openRules(selected));
+  // The poster on the stage: a wide screen opens it whole; a phone, where it is already nearly the whole screen,
+  // opens the game itself (its 玩法速览).
+  const narrow = matchMedia('(max-width: 760px)');
   on($('[data-full]'), 'click', () => {
-    if (!posters[selected]) return openRules(selected); // no poster yet: the rules are what there is to open
+    if (!posters[selected] || narrow.matches) return openRules(selected); // no poster yet: the rules are what there is to open
     const art = full.querySelector('.gx-full-art'); art.dataset.poster = selected; fill(art, selected); open(full);
   });
 

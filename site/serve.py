@@ -279,7 +279,7 @@ if __name__ == '__main__':
         pass
     BOARD = board_server.Board('http://192.168.1.19:8123', token, '0d67dc5030e27a55228be364cd87cfed',
                                pin or '2468', ROOT.parent / 'board' / '.local-game.json',
-                               dry=not args.board_live)
+                               dry=not args.board_live, pets_path=ROOT.parent / 'board' / '.local-pets.json')
     ThreadingHTTPServer.request_queue_size = 128  # a page asks for many photos at once; the default 5 drops some
     server = ThreadingHTTPServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT)))
     print(f'Local: http://localhost:{args.port}  ·  admin: http://localhost:{args.port}/admin and /admin/games', flush=True)

@@ -20,7 +20,8 @@ const LOOK = 4, LATE = 140, HOLE = 4;
 export function metrics(width) {
   if (width > 1000) return { cols: 12, gap: 14, span: { s: 2, m: 3, l: 4, xl: 6 } };
   if (width > 640) return { cols: 8, gap: 12, span: { s: 2, m: 3, l: 4, xl: 5 } };
-  return { cols: 4, gap: 8, span: { s: 2, m: 2, l: 4, xl: 4 } };
+  // a phone: six strips, so a 小 is a third of the width, a 中 half, a 大 two thirds, a 特大 all of it
+  return { cols: 6, gap: 6, span: { s: 2, m: 3, l: 4, xl: 6 } };
 }
 
 // pieces: [{ item, ratio }] in order (ratio = width / height). Returns a Map from each piece to { x, y, w, h, crop }

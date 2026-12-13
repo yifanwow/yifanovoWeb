@@ -104,6 +104,109 @@
   .lh-vb-frame { transform:rotateY(calc(22deg + var(--px) * 5deg)) rotateX(calc(-8deg - var(--py) * 4deg)) rotateZ(-.6deg); }
 }
 
+/* ---- 家居: the other devices (devices.js) ---- */
+/* Cards like the board's: the model on the left, the words on the right. --lc: the colour the lights have now. */
+@property --lc { syntax:'<color>'; inherits:true; initial-value:#ffb35c; }
+.lh-dv { --lc:#ffb35c; }
+.lh-dv .lh-vb-uses li { grid-template-columns:44px 1fr; }
+.lh-dv-icon { grid-row:span 2; display:grid; place-items:center; width:38px; height:38px; border-radius:9px; background:#191a1c; box-shadow:0 0 0 1px #ffffff10, 2px 2px 0 #0c0c0c; color:var(--accent); }
+.lh-dv-icon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.lh-dv-scene { position:relative; padding:2% 0; }
+.lh-dv-glow { position:absolute; inset:-6% -10%; background:radial-gradient(closest-side, color-mix(in srgb, var(--lc) 26%, transparent), transparent 74%); filter:blur(30px); opacity:0; transition:opacity 2s ease .4s; pointer-events:none; }
+.lh-dv.is-in .lh-dv-glow { opacity:.9; }
+.lh-dv-model { position:relative; opacity:0; transform:translateY(26px) scale(.97); transition:opacity 1.2s ease, transform 1.6s cubic-bezier(.16, 1, .3, 1); }
+.lh-dv.is-in .lh-dv-model { opacity:1; transform:none; }
+.lh-dv-model svg { display:block; width:100%; height:auto; overflow:visible; }
+/* everything that moves stops while the card is off screen */
+.lh-dv:not(.is-live) *, .lh-dv:not(.is-live) { animation-play-state:paused !important; }
+
+/* 灯光同步: the flat, its walls a warm grey, its floors dark oak and tile; the light the lamps' colour */
+.lh-dv--lights { animation:dv-hue 18s linear infinite; }
+@keyframes dv-hue { 0%, 100% { --lc:#ffb35c; } 20% { --lc:#ff5a7a; } 40% { --lc:#8b6bff; } 60% { --lc:#35c4ff; } 80% { --lc:#5fe0a6; } }
+.dv-plan .dv-b .dv-t { fill:#4a4b50; } .dv-plan .dv-b .dv-f { fill:#2e2f33; } .dv-plan .dv-b .dv-r { fill:#232427; }
+.dv-plan .dv-b polygon { stroke:#00000066; stroke-width:.6; stroke-linejoin:round; }
+.dv-plan .is-wall .dv-t { fill:#6b6a68; } .dv-plan .is-wall .dv-f { fill:#3c3c3e; } .dv-plan .is-wall .dv-r { fill:#2c2c2f; }
+.dv-plan .is-slab .dv-t { fill:none; } .dv-plan .is-slab .dv-f { fill:#18181b; } .dv-plan .is-slab .dv-r { fill:#111114; }
+.dv-plan .is-soft .dv-t { fill:#55575f; } .dv-plan .is-soft .dv-f { fill:#3a3c42; } .dv-plan .is-soft .dv-r { fill:#2c2d32; }
+.dv-plan .is-pillow .dv-t { fill:#8a8780; } .dv-plan .is-pillow .dv-f { fill:#5d5b56; }
+.dv-plan .is-wood .dv-t { fill:#5a4636; } .dv-plan .is-wood .dv-f { fill:#3f3126; } .dv-plan .is-wood .dv-r { fill:#30251d; }
+.dv-plan .is-counter .dv-t { fill:#77767a; }
+.dv-floor { stroke:#00000080; stroke-width:.8; }
+.dv-floor.is-oak { fill:#2a231d; } .dv-floor.is-tile { fill:#26272a; }
+.dv-seams { fill:none; stroke:#ffffff0c; stroke-width:.7; }
+.dv-room { font-size:9px; letter-spacing:.4em; fill:#ffffff36; text-anchor:middle; }
+/* the screen: the colour comes from it */
+.dv-tv { fill:var(--lc); stroke:#000; stroke-width:1.2; filter:brightness(.8) saturate(1.2); animation:dv-hue 18s linear infinite, dv-film 3.2s steps(1) infinite; }
+.dv-tv-glow { fill:var(--lc); filter:blur(12px); opacity:.65; animation:dv-hue 18s linear infinite; }
+@keyframes dv-film { 0% { opacity:1; } 31% { opacity:.82; } 47% { opacity:.95; } 72% { opacity:.76; } 86% { opacity:.9; } }
+/* each lamp takes the screen's colour a moment after it, the farther the later, and they beat together */
+.dv-pool, .dv-lamp { animation:dv-hue 18s linear infinite, dv-beat .9s cubic-bezier(.3, 0, .4, 1) infinite; animation-delay:calc(var(--k) * .16s - 18s), 0s; }
+.dv-pools { mix-blend-mode:screen; }
+.dv-pool { fill:var(--lc); mask:url(#dv-pool-m); opacity:.7; }
+.dv-lamp line { stroke:#ffffff2a; stroke-width:.8; }
+.dv-halo { fill:var(--lc); mask:url(#dv-halo-m); }
+.dv-bulb { fill:color-mix(in srgb, var(--lc) 40%, #fff); }
+@keyframes dv-beat { 0% { opacity:1; } 18% { opacity:.62; } 100% { opacity:.5; } }
+.dv-pool { animation-name:dv-hue, dv-beat-pool; }
+@keyframes dv-beat-pool { 0% { opacity:.95; } 22% { opacity:.62; } 100% { opacity:.55; } }
+/* under it, the music, as bars */
+.lh-dv-eq { position:relative; display:flex; align-items:center; gap:14px; max-width:460px; margin:6px auto 0; font-size:10px; letter-spacing:.26em; color:var(--muted); }
+.lh-dv-eq > span:first-child { color:var(--lc); }
+.lh-dv-eq i { flex:1; display:flex; align-items:flex-end; gap:3px; height:22px; }
+.lh-dv-eq b { flex:1; height:calc(var(--h) * 100%); border-radius:1px; background:var(--lc); opacity:.75; transform-origin:bottom; animation:dv-eq .9s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
+@keyframes dv-eq { 0% { transform:scaleY(.25); } 100% { transform:scaleY(1); } }
+
+/* 震动反馈: the vest; its motors pulse out from the chest, two beats like a heart, when the DSP's light does */
+.lh-dv--vest { --lc:#ff7a4d; }
+.dv-vest text { font:500 10px/1 Arial, 'Helvetica Neue', sans-serif; letter-spacing:.22em; fill:#ffffff55; }
+.dv-scope { fill:#121316; stroke:#ffffff1a; }
+.dv-wave { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linejoin:round; animation:dv-scroll 2.4s linear infinite; }
+@keyframes dv-scroll { from { transform:translate(30px, 170px); } to { transform:translate(-110px, 170px); } }
+.dv-flow { fill:none; stroke:#ffffff30; stroke-width:1.2; stroke-dasharray:3 5; animation:dv-dash 1s linear infinite; }
+@keyframes dv-dash { to { stroke-dashoffset:-16; } }
+.dv-pins rect { fill:#8f8a80; }
+.dv-die { fill:#1f2024; stroke:#ffffff26; }
+.dv-die-in { fill:#2a2b30; stroke:#ffffff12; }
+.dv-chip text { font-size:13px; letter-spacing:.18em; fill:#e8e2d6; text-anchor:middle; }
+.dv-vest .dv-cap { text-anchor:middle; letter-spacing:.3em; }
+.dv-chip-led { fill:var(--lc); animation:dv-heart 1.6s ease-out infinite; }
+.dv-air path { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linecap:round; opacity:.2; animation:dv-air 1.6s ease-out infinite; }
+.dv-air path:nth-child(2) { animation-delay:.12s; } .dv-air path:nth-child(3) { animation-delay:.24s; }
+@keyframes dv-air { 0%, 100% { opacity:.18; } 14% { opacity:.95; } 40% { opacity:.18; } }
+.dv-shadow { fill:#000; opacity:.5; filter:blur(6px); }
+.dv-body { transform-box:fill-box; transform-origin:50% 100%; animation:dv-breathe 6s ease-in-out infinite; }
+@keyframes dv-breathe { 50% { transform:translateY(-4px); } }
+.dv-cloth { fill:url(#dv-fab); stroke:#4a4d56; stroke-width:1.2; }
+.dv-shade { fill:url(#dv-fab-side); }
+.dv-stitch { fill:none; stroke:#ffffff26; stroke-width:1; stroke-dasharray:2.5 3; }
+.dv-seam { fill:none; stroke:#00000088; stroke-width:1.4; }
+.dv-zip { stroke:#5a5c63; stroke-width:3; stroke-dasharray:1.4 1.6; }
+.dv-buckle { fill:#3a3c42; stroke:#ffffff22; }
+.dv-pack { fill:#2a2c31; stroke:#ffffff20; }
+.dv-pack-led { fill:var(--lc); animation:dv-heart 1.6s ease-out infinite; }
+.dv-pad { fill:#2b2d33; stroke:#00000099; }
+.dv-led { fill:var(--lc); opacity:.25; animation:dv-node 1.6s ease-out infinite; animation-delay:calc(var(--k) * .07s); }
+.dv-ring { fill:none; stroke:var(--lc); stroke-width:1.4; opacity:0; transform-box:fill-box; transform-origin:center; animation:dv-ring 1.6s ease-out infinite; animation-delay:calc(var(--k) * .07s); }
+@keyframes dv-heart { 0%, 100% { opacity:.3; } 6% { opacity:1; } 16% { opacity:.35; } 24% { opacity:.95; } 40% { opacity:.3; } }
+@keyframes dv-node { 0%, 100% { opacity:.22; } 6% { opacity:1; } 16% { opacity:.3; } 24% { opacity:.9; } 42% { opacity:.22; } }
+@keyframes dv-ring { 0% { opacity:0; transform:scale(.6); } 6% { opacity:.8; transform:scale(.8); } 30% { opacity:0; transform:scale(2.1); } 100% { opacity:0; transform:scale(2.1); } }
+.dv-legend text { font:300 24px/1 Arial, 'Helvetica Neue', sans-serif; letter-spacing:0; fill:#eeeae2; }
+.dv-legend text.is-small { font-size:10px; letter-spacing:.24em; fill:#ffffff55; }
+@media (prefers-reduced-motion:reduce) {
+  .lh-dv, .lh-dv * { animation:none !important; }
+  .dv-pool { opacity:.4; } .dv-led { opacity:.8; }
+}
+@media (max-width:900px) {
+  .lh-dv-scene { padding:6% 0 4%; }
+  .lh-dv--vest .lh-dv-model { margin:0 -6%; }
+  .lh-dv--lights .lh-dv-model { margin:0 -5%; }
+  .dv-vest text { font-size:15px; }
+  .dv-chip text { font-size:16px; }
+  .dv-legend text { font-size:27px; }
+  .dv-legend { transform:translateX(-16px); }
+  .dv-legend text.is-small { font-size:14px; letter-spacing:.12em; }
+}
+
 /* ---- /home/board ---- */
 /* In the games page's language (games.css): the grey-green ground, warm white, hairlines, magazine type; the accent
    and the glow behind follow the game being kept. Wide screens: the board on the left (it stays in view), the

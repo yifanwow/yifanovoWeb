@@ -692,9 +692,16 @@
   .lh-filters button { font-size:13px; letter-spacing:.16em; }
   .lh-dots { left:10px; bottom:10px; }
   .lh-more { margin-top:4vh; }
-  .hs-viewer { padding:54px 10px 70px; }
-  .hv-prev, .hv-next { top:auto; bottom:10px; translate:none; }
-  .hv-prev { left:calc(50% - 58px); } .hv-next { right:calc(50% - 58px); }
+  .hs-viewer { width:100vw; height:100dvh; max-height:none; margin:0; padding:max(62px, calc(env(safe-area-inset-top) + 52px)) 16px max(92px, calc(env(safe-area-inset-bottom) + 80px)); }
+  .hs-viewer[open] { align-items:stretch; }
+  .hs-viewer figure { width:100%; height:100%; justify-content:center; gap:16px; }
+  .hs-viewer img { flex:0 1 auto; min-height:0; max-height:100%; max-width:100%; }
+  .hs-viewer figcaption { flex:none; gap:4px; padding:0 8px; }
+  .hs-viewer figcaption b { font-size:18px; }
+  .hs-viewer figcaption span { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .hv-close { position:fixed; top:max(12px, env(safe-area-inset-top)); right:12px; padding:10px 14px; border:1px solid var(--line); border-radius:99px; background:#0b0c11cc; }
+  .hv-prev, .hv-next { position:fixed; top:auto; bottom:max(20px, calc(env(safe-area-inset-bottom) + 8px)); translate:none; background:#0b0c11cc; }
+  .hv-prev { left:22px; } .hv-next { right:22px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .lh-ambient, .lh-track { transition:none; }
@@ -843,4 +850,36 @@
   .lh-flap { width:26px; }
   .lh-flap b { font-size:14px; }
   .lh-board-row { gap:3px; }
+}
+
+/* An address outside the site (the cover's 评分留言): a small arrow after it */
+.lh-btn.is-out span { margin-left:10px; font-size:10px; transition:transform .4s var(--ease); }
+.lh-btn.is-out:hover span { transform:translate(2px, -2px); }
+
+/* The games: no longer a flat dark block but a table under a lamp: felt, a warm light from above, the game's own
+   colour glowing where the cards lie, the edges falling into shadow. */
+.lh-games.lh-play { background:
+    radial-gradient(70% 60% at 50% -12%, #f4e7cc1f, transparent 70%),
+    radial-gradient(48% 62% at 72% 56%, color-mix(in srgb, var(--pa) 16%, transparent), transparent 72%),
+    radial-gradient(130% 110% at 50% 45%, transparent 55%, #00000080 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, color-mix(in srgb, var(--pb) 70%, #1d211e), #121413 85%); }
+.lh-play::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:.5;
+  background:repeating-linear-gradient(115deg, #ffffff05 0 1px, transparent 1px 7px); -webkit-mask-image:radial-gradient(60% 70% at 70% 55%, #000, transparent 75%); mask-image:radial-gradient(60% 70% at 70% 55%, #000, transparent 75%); }
+.lh-play-in { z-index:1; }
+
+/* Phones: fewer things on the cover (one button, no list of rooms), the section titles' Chinese on a line of its own
+   under the English, no "drag" hint, and a denser collection. */
+@media (max-width:860px) {
+  .lh-rooms, .lh-actions .lh-btn.is-quiet:not(.is-out), .lh-drag-hint { display:none; }
+  .lh-heading h2 { flex-direction:column; align-items:flex-start; gap:12px; white-space:normal; }
+  .lh-about .lh-heading { margin-bottom:22px; }
+  .lh-collection .lh-heading { margin-bottom:24px; }
+  .lh-collection .lh-intro { display:flex; align-items:baseline; justify-content:space-between; gap:16px; }
+  .lh-collection .lh-intro p { margin:0; }
+  .lh-filters { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:16px; }
+  .lh-filters::-webkit-scrollbar { display:none; }
+  .lh-filters button { flex:none; }
+  .lh-col-more { margin-top:-70px; }
+  .lh-col-go { margin-top:22px; }
 }

@@ -371,3 +371,17 @@ html { overflow-x:clip; }
   .index-list>a:hover { scale:1.04; }
   .archive-row:hover { scale:1.025; }
 }
+
+/* The footer's links: names on a wide screen; on a phone their icons, all on one line */
+.site-footer .social-links .social-icon { display:none; }
+.site-footer .social-name { font-style:normal; }
+@media(max-width:700px) {
+  .site-footer .social-links { flex-wrap:nowrap;gap:0 4px; }
+  .site-footer .social-links .social-icon { display:block;width:19px;height:19px; }
+  .site-footer .social-links>a,.site-footer .social-links .wechat button { min-width:44px;justify-content:center; }
+  .site-footer .social-name,.site-footer .social-links span[aria-hidden] { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
+}
+/* the few lines a 家居 page carries before its script runs (for search engines; replaced at once) */
+.prerender { text-align:center; }
+.prerender h1 { margin:0 0 10px; font-weight:400; font-size:20px; letter-spacing:.3em; color:var(--ink); }
+.prerender p { margin:6px auto; max-width:560px; }

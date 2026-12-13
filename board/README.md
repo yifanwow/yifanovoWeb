@@ -56,6 +56,14 @@ but only pretends to send; `python3 serve.py --board-live` sends for real. The l
 
 5. `docker compose up -d` in that folder, then check `https://yifanovo.com/api/board` answers JSON.
 
+## 摸摸他 (petting 买米)
+
+The same server counts how many times 买米 has been petted on the 家居 page, by everyone: `GET /api/board/pets` gives
+the total, today's count and each day's (the last 60 days), kept in `/data/pets.json` (`board-data/pets.json` on the
+NAS; `BOARD_PETS` puts it elsewhere). The page sends taps in batches of at most 30 (`POST /api/board/pets`, with the
+`X-Pet: 1` header) and one address can add at most 300 a minute. After updating `board_server.py` on the NAS, restart
+the container (`docker compose restart board`).
+
 Until this runs, the site simply leaves the board out: `/api/board` returns the page itself, which is not JSON, so the
 家居 page hides the section and `/home/board` says the board isn't connected.
 

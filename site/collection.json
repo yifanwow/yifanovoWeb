@@ -1,14 +1,15 @@
 {
  "name": "饭饭卢浮宫",
  "en": "Caer Fannos",
+ "alias": "西雅图卢浮宫",
  "lede": "无数回忆堆叠的过往",
  "cover": {
   "kicker": "Home Collection",
   "hint": "Welcome to my memory",
   "actions": [
    [
-    "看看收藏",
-    "#collection"
+    "评分留言",
+    "https://maps.app.goo.gl/aAxf4GDhaTcQ2bk76?g_st=ic"
    ],
    [
     "关于这个家",
@@ -2207,22 +2208,70 @@
     "lede": "客厅墙上那块翻牌屏，此刻正翻着这几个字。",
     "uses": [
      {
-      "tiles": "HI_y",
-      "title": "留一句话",
-      "note": "三行，十五格一行，回家的人一抬头就看见。"
-     },
-     {
       "tiles": "YF_12",
-      "title": "记一局分",
-      "note": "朋友来玩桌游的晚上，它就是积分榜。"
+      "title": "桌游计分",
+      "note": "朋友来玩桌游的晚上，它就是积分榜，最后翻出赢家的名字。"
      },
      {
-      "tiles": "yry_WIN",
-      "title": "宣布赢家",
-      "note": "最后翻出一顶皇冠，和赢的人的名字。"
+      "tiles": "PLAY",
+      "title": "自动报幕",
+      "note": "看电影时自动翻出片名，开场、散场跟着换。"
+     },
+     {
+      "tiles": "HI_y",
+      "title": "每日留言",
+      "note": "每天自动换上新的一句：日子、天气，或者想说的话。"
      }
     ],
     "go": "写点什么 · 记一局分"
+   },
+   {
+    "id": "lights",
+    "where": "02 · 全屋",
+    "title": "灯光同步",
+    "en": "Lights in Sync",
+    "lede": "两个灯光桥连着全屋二十盏灯，跟着电影和音乐一起变色、一起呼吸。",
+    "uses": [
+     {
+      "icon": "film",
+      "title": "跟着画面",
+      "note": "电影里是什么颜色，屋子就是什么颜色。"
+     },
+     {
+      "icon": "music",
+      "title": "跟着音乐",
+      "note": "鼓点落下，二十盏灯一起亮。"
+     },
+     {
+      "icon": "sync",
+      "title": "全屋一拍",
+      "note": "客厅、餐厅、卧室、书房，不差一拍。"
+     }
+    ]
+   },
+   {
+    "id": "vest",
+    "where": "03 · 随身",
+    "title": "震动反馈",
+    "en": "Haptic Vest",
+    "lede": "看电影或听歌时穿上这件背心，低音和爆炸声会落在身上。",
+    "uses": [
+     {
+      "icon": "dsp",
+      "title": "DSP 预处理",
+      "note": "声音先经过专门的 DSP，拆出低频和节奏，再变成震动。"
+     },
+     {
+      "icon": "wireless",
+      "title": "无线",
+      "note": "不用连线，沙发上、地毯上，坐在哪里都行。"
+     },
+     {
+      "icon": "pulse",
+      "title": "身临其境",
+      "note": "爆炸、心跳、鼓点，从耳朵一直落到胸口。"
+     }
+    ]
    }
   ]
  },

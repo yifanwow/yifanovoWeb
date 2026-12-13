@@ -548,7 +548,7 @@ li:hover > .gx-pickme, .gx-pickme:focus-visible, .gx-pickme[aria-pressed=true] {
   .gx-rules-copy h2 { font-size:36px; margin-top:18px; }
   .gx-rules-pitch { font-size:17px; }
   .gx-rules-facts { font-size:13px; gap:8px 16px; }
-  .gx-close { top:7px; right:7px; }
+  .gx-close { top:12px; right:12px; width:40px; height:40px; }
   .gx-tally { padding-top:80px; }
   .gx-tally-in { padding:0 6%; gap:30px; }
   .gx-tally-big { flex-direction:column; align-items:flex-start; gap:22px; }
@@ -588,3 +588,9 @@ li:hover > .gx-pickme, .gx-pickme:focus-visible, .gx-pickme[aria-pressed=true] {
   .gx-rules-top { display:block; }
   .gx-rules-top .gx-radar { width:min(100%, 280px); margin:22px 0 0; }
 }
+
+/* the close buttons: a keyboard's ring drawn inside the circle, so it never crosses the dialog's edge */
+.gx .gx-close:focus-visible, .gx-close:focus-visible { outline-offset:-5px; }
+.gx-rules:focus, .gx-book:focus, .gx-full:focus { outline:none; }
+/* phones: the way down to the whole shelf is the page itself (scrolling): no 探索选集 button */
+@media (max-width:760px) { .gx-mast .gx-link[href="#gx-shelf"] { display:none; } }

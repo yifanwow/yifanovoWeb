@@ -339,7 +339,9 @@ export function collectionPage(c, sub = '') {
         <h1 id="lh-title" class="lh-mark"><picture><source srcset="/assets/caer-fannos.webp" type="image/webp"><img src="/assets/caer-fannos.png" width="1072" height="595" alt="${esc(c.en)}"></picture><span class="lh-cn">${esc(c.name)}</span></h1>
         <p class="lh-cover-lede">${esc(c.lede)}</p>
         <p class="lh-rooms">${rooms.map((t, i) => `<a href="#about" data-room="${i}">${esc(t.cn)}</a>`).join('')}</p>
-        <p class="lh-actions">${c.cover.actions.map(([label, href], i) => `<a class="lh-btn${i ? ' is-quiet' : ''}" href="${href}">${esc(label)}</a>`).join('')}</p>
+        <p class="lh-actions">${c.cover.actions.map(([label, href], i) => /^https?:/.test(href)
+          ? `<a class="lh-btn${i ? ' is-quiet' : ''} is-out" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}<span aria-hidden="true">↗</span></a>`
+          : `<a class="lh-btn${i ? ' is-quiet' : ''}" href="${href}">${esc(label)}</a>`).join('')}</p>
       </div>
       <p class="lh-hint" aria-hidden="true"><span></span>${esc(c.cover.hint)}</p>
     </section>
@@ -410,7 +412,7 @@ export function mountCollection(main) {
       picture.classList.add('is-out');
       setTimeout(() => { swap(); picture.decode().catch(() => {}).finally(() => picture.classList.remove('is-out')); }, 260);
     } else swap();
-    const count = list.length > 1 ? ` · ${at + 1} / ${list.length}` : '';
+    const count = entry.of ? (entry.of > 1 ? ` · ${entry.k + 1} / ${entry.of}` : '') : list.length > 1 ? ` · ${at + 1} / ${list.length}` : '';
     caption.innerHTML = `<small>${esc(entry.where || '')}${count}</small><b>${esc(entry.title)}</b>${entry.from ? `<em>${esc(entry.from)}</em>` : ''}${entry.note ? `<span>${esc(entry.note)}</span>` : ''}`;
     viewer.classList.toggle('is-single', list.length < 2);
     [at + 1, at - 1].forEach(n => { const next = list[(n + list.length) % list.length]; if (next) new Image().src = src(next.name, 'l'); });
@@ -426,6 +428,15 @@ export function mountCollection(main) {
     if (!viewer.open) return;
     if (event.key === 'ArrowRight') { event.preventDefault(); show(list, at + 1); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); show(list, at - 1); }
+  });
+  // A finger swiped sideways across the photo: the next one or the one before.
+  let swipeX = null, swipeY = 0;
+  on(viewer, 'touchstart', event => { if (event.touches.length === 1) { swipeX = event.touches[0].clientX; swipeY = event.touches[0].clientY; } else swipeX = null; }, { passive: true });
+  on(viewer, 'touchend', event => {
+    if (swipeX == null) return;
+    const t = event.changedTouches[0], dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+    swipeX = null;
+    if (list.length > 1 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) show(list, at + (dx < 0 ? 1 : -1));
   });
   const itemPhotos = item => item.photos.map(name => ({ name, title: item.title, from: item.from || '', note: item.note || '', where: KIND[item.kind] }));
   const tabPhotos = tab => tab.photos.map(name => ({ name, title: tab.title, where: `${c.about.cn} · ${tab.cn}` }));
@@ -623,15 +634,33 @@ export function mountCollection(main) {
     }, { threshold: 0.3 });
     seenStage.observe(stage);
 
-    // 买米 likes being petted: a paw, a heart or two, a word from him, and a count kept on this device.
+    // 买米 likes being petted: a paw, a heart or two, a word from him, and a count of everyone's pets, kept on the
+    // server (board/board_server.py: /api/board/pets). The taps go there a few at a time; without the server (the
+    // static site) the count is this device's own.
     const pet = root.querySelector('.lh-pet');
     if (pet) {
       const purr = root.querySelector('.lh-purr'), shown = pet.querySelector('[data-pets]');
       const words = rooms.find(t => t.profile).profile.purrs;
-      let pets = Number(localStorage.getItem('mymi-pets') || 0), hush = 0;
-      shown.textContent = pets;
+      let pets = Number(localStorage.getItem('mymi-pets') || 0), hush = 0, total = null, queued = 0, sending = false, flush = 0;
+      const showCount = () => {
+        shown.textContent = (total ?? pets).toLocaleString('en-US');
+        pet.title = total == null ? '' : `大家一共摸了 ${total.toLocaleString('en-US')} 次，你摸了 ${pets} 次`;
+      };
+      showCount();
+      fetch('/api/board/pets', { cache: 'no-store' }).then(r => r.json()).then(d => { if (Number.isFinite(d.total)) { total = d.total + queued; showCount(); } }).catch(() => {});
+      const send = keepalive => {
+        clearTimeout(flush);
+        if (!queued || sending || total == null) return;
+        const n = Math.min(queued, 30); queued -= n; sending = true;
+        fetch('/api/board/pets', { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json', 'X-Pet': '1' }, body: JSON.stringify({ n }) })
+          .then(r => r.json()).then(d => { if (Number.isFinite(d.total)) { total = d.total + queued; showCount(); } })
+          .catch(() => {}).finally(() => { sending = false; if (queued) flush = setTimeout(send, 400); });
+      };
+      on(window, 'pagehide', () => send(true));
       on(pet, 'click', () => {
-        pets += 1; shown.textContent = pets;
+        pets += 1;
+        if (total != null) { total += 1; queued += 1; clearTimeout(flush); flush = setTimeout(send, 900); }
+        showCount();
         try { localStorage.setItem('mymi-pets', pets); } catch { /* private browsing */ }
         const media = pet.closest('.lh-slide-media');
         media.classList.remove('is-petted'); void media.offsetWidth; media.classList.add('is-petted');
@@ -1375,7 +1404,15 @@ export function mountCollection(main) {
   });
   on(gallery, 'click', event => {
     const el = event.target.closest('.lh-shot'); if (!el) return;
-    show(itemPhotos(items[Number(el.dataset.item)]), Number(el.dataset.view || 0));
+    // its own photos first, then on through the rest of the wall as it is shown (the same kind), in order
+    const run = [];
+    let start = 0;
+    shots.filter(s => !s.hidden).forEach(s => {
+      const set = itemPhotos(items[Number(s.dataset.item)]);
+      if (s === el) start = run.length + Number(el.dataset.view || 0);
+      set.forEach((entry, k) => run.push({ ...entry, k, of: set.length }));
+    });
+    show(run, start);
   });
   // A piece with several views dissolves from one to the next while it is on screen, each at its own pace.
   const onScreen = new Set();

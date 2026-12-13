@@ -1,6 +1,7 @@
 // The living-room board (a Vestaboard Note: 3 rows of 15 flaps) on the 家居 page, live; and /home/board, which writes
 // on it or keeps a game night's scores. Everything is laid out here, cell by cell, so the preview is exactly what is
 // sent; board/board_server.py checks the PIN and hands the grid to Home Assistant.
+import { deviceCard, mountDevices } from './devices.js';
 const ROWS = 3, COLS = 15;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -294,6 +295,7 @@ async function getJSON(url) {
 }
 
 // ---- 家居: the board, live ----
+// (the house's other devices, after it: devices.js)
 // One card in 家里的设备 (the house's devices, introduced one by one; the board is the first). The board hangs on
 // the left, turned in perspective as if seen across the room, with its own colours lighting the wall behind it; it
 // swings in when it comes into view and leans after the pointer. On the right: what it is, what it is for (each use
@@ -304,13 +306,15 @@ const mini = cells => `<span class="lh-vb-mini" aria-hidden="true">${cells.map(c
 // letters of its small drawing (y r … are colour tiles, _ a blank).
 export function boardSection(devices = {}) {
   const board = (devices.items || []).find(d => d.id === 'board') || {};
-  return `<section class="lh-devices" id="devices" aria-labelledby="lh-dev-title" hidden>
+  // the board shows once it answers (board server); the others are always there
+  const others = (devices.items || []).filter(d => d.id !== 'board').map(deviceCard).join('');
+  return `<section class="lh-devices" id="devices" aria-labelledby="lh-dev-title"${others ? '' : ' hidden'}>
       <header class="lh-heading">
         <p>${esc(devices.kicker || 'Live · 家里')}</p>
         <h2 id="lh-dev-title"><span>${esc(devices.en || 'In the House')}</span>${esc(devices.title || '家里的设备')}</h2>
         ${devices.lede ? `<p class="lh-intro">${esc(devices.lede)}</p>` : ''}
       </header>
-      <div class="lh-devices-list">${boardCard(board)}</div>
+      <div class="lh-devices-list">${boardCard(board)}${others}</div>
     </section>`;
 }
 function boardCard(d) {
@@ -441,8 +445,9 @@ export function boardPage(name, games = []) {
 export function mountBoard(main) {
   const stops = [];
   const on = (el, type, fn, opts) => { el.addEventListener(type, fn, opts); stops.push(() => el.removeEventListener(type, fn, opts)); };
-  const live = main.querySelector('.lh-vb');
+  const live = main.querySelector('#board.lh-vb');
   if (live) stops.push(mountLive(live, on));
+  stops.push(mountDevices(main));
   const page = main.querySelector('.vbp');
   if (page) stops.push(mountPage(page, on));
   return () => stops.forEach(stop => stop());
