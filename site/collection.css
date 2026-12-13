@@ -24,7 +24,7 @@
 .lh > section, .lh-end { position:relative; z-index:1; }
 
 /* The light behind the page. */
-.lh-ambient { position:fixed; inset:-10%; z-index:0; pointer-events:none; background:radial-gradient(52% 44% at 16% 24%, color-mix(in oklab, var(--tone) 30%, transparent), transparent 72%), radial-gradient(46% 52% at 88% 80%, color-mix(in oklab, var(--tone) 20%, transparent), transparent 72%); transition:--tone 2.4s ease; }
+.lh-ambient { position:fixed; left:-10%; right:-10%; top:-10vh; height:120vh; height:120lvh; z-index:0; pointer-events:none; background:radial-gradient(52% 44% at 16% 24%, color-mix(in oklab, var(--tone) 30%, transparent), transparent 72%), radial-gradient(46% 52% at 88% 80%, color-mix(in oklab, var(--tone) 20%, transparent), transparent 72%); transition:--tone 2.4s ease; }
 
 /* ---- Cover ---- */
 .lh-cover { margin-top:calc(-1 * var(--head)); height:100svh; min-height:620px; display:flex; align-items:flex-end; overflow:hidden; }
@@ -500,7 +500,7 @@
 /* The lights going down: a dark layer over the whole page (under the header), with only the screen and its light
    above it. Once the film plays the dark takes the film's colours where the lamps would be: the corners, the top,
    the sides, like walls lit by a TV. */
-.lh-lights { position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0; background:#030305; transition:opacity 1.6s ease; }
+.lh-lights { position:fixed; left:0; right:0; top:0; height:100vh; height:100lvh; z-index:1; pointer-events:none; opacity:0; background:#030305; transition:opacity 1.6s ease; }
 .lh.is-dark .lh-lights { opacity:.95; }
 .lh-lights canvas { position:absolute; inset:-40px; width:calc(100% + 80px); height:calc(100% + 80px); filter:blur(22px) saturate(1.25); }
 .lh.is-dark .lh-about { z-index:3; }
@@ -796,4 +796,51 @@
   .lh-hand li:nth-child(even) { transform:rotate(1.2deg); }
   .lh-play.is-in .lh-hand-card { animation:none; }
   .lh-hand-card b { display:block; margin-top:18px; font-size:15px; font-weight:700; }
+}
+
+/* Phones and iPads standing up: the four rooms of "About the Home" are cards of one height, each laid out for it on
+   its own (a phone shows less than a desktop: the cat's key facts, not all of them; the collection's cards larger). */
+@media (max-width:860px) {
+  .lh-about { --room-h:min(560px, calc(100svh - 120px)); }
+  .lh-track { align-items:flex-start; }
+  .lh-slide { height:var(--room-h); min-height:500px; overflow:hidden; }
+  .lh-slide-text { padding:20px 20px 22px; gap:10px; }
+  /* 买米: the photo takes what the words leave; three facts (breed, weight, days on Earth), no feeding meters */
+  .lh-slide--cat .lh-slide-media { flex:1 1 0; height:auto; min-height:170px; }
+  .lh-slide--cat .lh-cat-day, .lh-slide--cat .lh-duties, .lh-slide--cat .lh-paws { display:none; }
+  .lh-slide--cat .lh-cat-facts { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0 14px; margin-top:2px; }
+  .lh-slide--cat .lh-cat-facts div:nth-child(2), .lh-slide--cat .lh-cat-facts div:nth-child(3) { display:none; }
+  .lh-slide--cat .lh-cat-facts .is-wide { grid-column:auto; }
+  .lh-slide--cat .lh-cat-facts dt { font-size:10px; letter-spacing:.2em; }
+  .lh-slide--cat .lh-cat-facts dd { margin-top:6px; font-size:15px; }
+  .lh-slide--cat .lh-cat-facts b { font-size:22px; }
+  .lh-slide--cat .lh-cat-name b { font-size:34px; }
+  /* 收藏: the cards as large as the room allows */
+  .lh-slide--fan .lh-fan-head { padding:20px 20px 0; }
+  .lh-slide--fan .lh-fan { flex:1 1 0; height:auto; min-height:0; }
+  .lh-slide--fan .lh-fan-card { --card:min(54cqw, 50cqh); top:calc(50cqh - var(--card) * .92); }
+  .lh-slide--fan .lh-fan-name { margin:0 0 4px; }
+  .lh-slide--fan .lh-cta { margin:0 20px 22px; }
+  /* 影音: a taller screen, the words under it, the whole in the middle of the room */
+  .lh-slide--cinema { justify-content:center; padding:18px 0; }
+  .lh-slide--cinema .lh-screen { aspect-ratio:16 / 10; }
+  /* 桌游: a smaller pile, the line under the title left out, the two buttons on one line */
+  .lh-slide--games .lh-tn { --cw:min(36vw, 132px); flex:1 1 0; height:auto; min-height:0; }
+  .lh-slide--games .lh-slide-text > p:not(.lh-pick-info) { display:none; }
+  .lh-slide--games .lh-pick-info { margin:2px 0 4px; }
+  .lh-slide--games .lh-pick-info b { font-size:21px; }
+  .lh-slide--games .lh-pick-info em { font-size:14px; }
+  .lh-slide--games .lh-slide-text { flex:none; display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:16px; }
+  .lh-slide--games .lh-slide-text > :not(.lh-shuffle):not(.lh-cta) { grid-column:1 / -1; }
+  .lh-slide--games .lh-cta { justify-self:end; margin:0; padding-top:8px; }
+}
+/* iPads standing up: wider rooms, so a little taller ones, and a wider screen for the films */
+@media (min-width:600px) and (max-width:860px) {
+  .lh-about { --room-h:min(660px, calc(100svh - 180px)); }
+  .lh-slide--cat .lh-slide-media { min-height:260px; }
+  .lh-slide--cinema .lh-screen { aspect-ratio:2.2 / 1; }
+  .lh-slide-text { padding:26px 30px 28px; }
+  .lh-flap { width:26px; }
+  .lh-flap b { font-size:14px; }
+  .lh-board-row { gap:3px; }
 }

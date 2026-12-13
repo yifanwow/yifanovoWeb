@@ -1,5 +1,6 @@
 import { layout, sizeOf } from './gallery-pack.js';
 import { boardSection } from './board.js';
+import { screenHeight } from './viewport.js';
 // 家居 · 饭饭卢浮宫 (/home), three parts on one dark ground whose light takes the colour of the photo in view:
 // - the cover: every photo as a wall of drifting columns, at its own proportions, laid back in perspective and running
 //   behind the header, darkened on the left under the title. Any photo can be opened; scrolling pushes the columns on.
@@ -996,7 +997,7 @@ export function mountCollection(main) {
       painter = 0;
       const lit = root.classList.contains('is-synced');
       level += ((lit ? 1 : 0) - level) * (lit ? 0.035 : 0.05);
-      const w = Math.ceil(innerWidth / SCALE), h = Math.ceil(innerHeight / SCALE);
+      const w = Math.ceil(innerWidth / SCALE), h = Math.ceil(screenHeight() / SCALE);
       if (room.width !== w || room.height !== h) { room.width = w; room.height = h; }
       glass.globalCompositeOperation = 'source-over';
       glass.clearRect(0, 0, w, h);

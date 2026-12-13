@@ -115,7 +115,7 @@
 .vbp *, .vbp *::before, .vbp *::after { box-sizing:border-box; }
 .vbp button, .vbp [role=tab] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .vbp button:focus-visible, .vbp a:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
-.vbp::before { content:''; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(56% 52% at 24% 34%, var(--ambient), transparent 72%); opacity:.9; transition:background 1s; }
+.vbp::before { content:''; position:fixed; left:0; right:0; top:0; height:100vh; height:100lvh; z-index:0; pointer-events:none; background:radial-gradient(56% 52% at 24% 34%, var(--ambient), transparent 72%); opacity:.9; transition:background 1s; }
 .vbp .lh-ambient { display:none; }
 
 /* the line under the site's header: the way back, where this is, the games */

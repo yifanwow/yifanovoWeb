@@ -39,7 +39,7 @@
 /* Focus is set from scroll position: the date at the centre is sharp and slightly larger, the rest recede. */
 .poem-date time { display:inline-block;font:400 23px/1.4 var(--serif);font-weight:300;letter-spacing:.09em;font-variant-numeric:lining-nums tabular-nums;color:color-mix(in oklab,#efe2cd calc(var(--focus)*100%),#76727f);opacity:calc(.55 + var(--focus)*.45);filter:blur(calc((1 - var(--focus))*2.2px));transform:scale(calc(.95 + var(--focus)*.13));transition:color .3s,filter .3s,transform .45s cubic-bezier(.16,1,.3,1),opacity .3s,font-weight .3s;will-change:filter,transform; }
 /* Memories: words from the poems near the focused date rise slowly behind the list. */
-.memory-field { position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.6s ease; }
+.memory-field { position:fixed;left:0;right:0;top:0;height:100vh;height:100lvh;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.6s ease; }
 .memory-field.is-active { opacity:1; }
 .memory-word { position:absolute;white-space:nowrap;font-family:var(--serif);font-weight:300;letter-spacing:.24em;color:rgba(220,212,230,var(--alpha));will-change:transform,opacity,filter; }
 /* Falling in: each row drops a short way, sharpening as it lands; a thin tail fades above it. */
