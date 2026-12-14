@@ -138,6 +138,8 @@ const levelName = g => ((collection.games && collection.games.levels) || []).fin
 const factsOf = g => [span(g.players, '人'), span(g.time, '分钟'), levelName(g)].filter(Boolean).join(' · ');
 // the back every card has (the same as the shuffle's on /home/games)
 // The back of the house's cards (the 01 桌游 slide): a night sky with one star, in a gold hairline.
+/* a count said the generous way: 34 → 30+ */
+const about = n => n < 10 ? n : `${Math.floor(n / 10) * 10}+`;
 const CARD_BACK = `<span class="lh-tn-back" aria-hidden="true"><svg viewBox="0 0 120 200">
     <circle cx="60" cy="100" r="33"/><circle cx="60" cy="100" r="27" stroke-dasharray="1 5"/>
     <path class="is-star" d="M60 66 L64.5 95.5 L94 100 L64.5 104.5 L60 134 L55.5 104.5 L26 100 L55.5 95.5 Z"/>
@@ -252,7 +254,7 @@ function gamesSection(g, full, lead = '') {
       ${full ? `<section class="lh-rail lh-all" aria-label="全部">
         <header class="lh-rail-head"><h3>全部<small>All <b class="lh-all-count">${g.items.length}</b></small></h3></header>
         <ul class="lh-shelf">${g.items.map((item, k) => `<li style="--n:${k % 8}" data-fits="${fitsOf(g, item)}">${gameTile(item)}</li>`).join('')}</ul>
-      </section>` : `<p class="lh-more"><a href="/home/games">看全部 <b>${g.items.length}</b> 盒 <span aria-hidden="true">→</span></a></p>`}
+      </section>` : `<p class="lh-more"><a href="/home/games">看全部 <b>${about(g.items.length)}</b> 盒 <span aria-hidden="true">→</span></a></p>`}
     </section>
     <dialog class="lh-game" aria-labelledby="lh-game-name">
       <button type="button" class="lh-game-close" aria-label="关闭">关闭 ×</button>
@@ -300,7 +302,7 @@ function gamesSlide(tab, i) {
         ${tab.text.map(t => `<p>${esc(t)}</p>`).join('')}
         <div class="lh-pick-info" aria-live="polite"></div>
         <p class="lh-pick-go"><button type="button" class="lh-cta lh-shuffle">再抽一张 <span aria-hidden="true">↻</span></button>
-        ${tab.cta ? `<a class="lh-cta" href="${tab.cta[1]}">${esc(tab.cta[0])} <b>${games.length}</b> <span aria-hidden="true">→</span></a>` : ''}</p>
+        ${tab.cta ? `<a class="lh-cta" href="${tab.cta[1]}">${esc(tab.cta[0])} <b>${about(games.length)}</b> <span aria-hidden="true">→</span></a>` : ''}</p>
       </div>`);
 }
 
@@ -389,8 +391,8 @@ export function collectionPage(c, sub = '') {
     </section>`;
   const viewerDialog = `<dialog class="hs-viewer" tabindex="-1" aria-label="大图">
       <button type="button" class="hv-close" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <figure><div class="hv-frame"><img alt=""></div>
-        <div class="hv-bar"><button type="button" class="hv-prev" aria-label="上一张">←</button><figcaption></figcaption><button type="button" class="hv-next" aria-label="下一张">→</button></div></figure>
+      <figure><div class="hv-stage"><div class="hv-frame"><img alt=""></div></div>
+        <div class="hv-bar"><button type="button" class="hv-prev" aria-label="上一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12l7.5 7.5"/></svg></button><figcaption></figcaption><button type="button" class="hv-next" aria-label="下一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5l7.5 7.5L9 19.5"/></svg></button><p class="hv-count"></p></div></figure>
     </dialog>`;
   const end = `<footer class="lh-end"><p>${esc(c.end || '谢谢来家里坐坐。')}</p><a href="${sub ? '/home' : '/'}">${sub ? `回到${esc(c.name)}` : '回到首页'} <span aria-hidden="true">→</span></a></footer>`;
   // The two rooms that have more than fits on the page get a page of their own.
@@ -474,18 +476,21 @@ export function mountCollection(main) {
   const viewer = root.querySelector('.hs-viewer');
   const picture = viewer.querySelector('img');
   const caption = viewer.querySelector('figcaption');
+  const pageNo = viewer.querySelector('.hv-count');
   let list = [], at = 0;
   const show = (entries, index) => {
     list = entries; at = (index + list.length) % list.length;
     const entry = list[at];
     const [w, h] = photoSizes[entry.name] || [900, 1200];
-    const swap = () => { picture.src = src(entry.name, 'l'); picture.alt = entry.title; picture.width = w; picture.height = h; picture.parentNode.style.setProperty('--r', w / h); };
+    const swap = () => { picture.src = src(entry.name, 'l'); picture.alt = entry.title; picture.width = w; picture.height = h; picture.parentNode.style.setProperty('--r', w / h);
+      caption.innerHTML = `${entry.from ? `<small>${esc(entry.from)}</small>` : ''}<b>${esc(entry.title)}</b>${entry.note ? `<span>${esc(entry.note)}</span>` : '<span class="is-default">Welcome to Caer Fannos</span>'}`;
+    };
     if (viewer.open && !reduced) {
       picture.classList.add('is-out');
       setTimeout(() => { swap(); picture.decode().catch(() => {}).finally(() => picture.classList.remove('is-out')); }, 260);
     } else swap();
-    const count = entry.of ? (entry.of > 1 ? ` · ${entry.k + 1} / ${entry.of}` : '') : list.length > 1 ? ` · ${at + 1} / ${list.length}` : '';
-    caption.innerHTML = `<small>${esc(entry.where || '')}${count ? `<i>${count.replace(' · ', '')}</i>` : ''}</small><b>${esc(entry.title)}</b>${entry.from ? `<em>${esc(entry.from)}</em>` : ''}${entry.note ? `<span>${esc(entry.note)}</span>` : '<span class="is-default">Welcome to Caer Fannos</span>'}`;
+    const [no, of] = entry.of ? [entry.k + 1, entry.of] : [at + 1, list.length];
+    pageNo.innerHTML = of > 1 ? `<i>${no}</i> / ${of}` : '';
     if (tones[entry.name]) viewer.style.setProperty('--vt', tones[entry.name]);
     viewer.classList.toggle('is-single', list.length < 2);
     [at + 1, at - 1].forEach(n => { const next = list[(n + list.length) % list.length]; if (next) new Image().src = src(next.name, 'l'); });
@@ -493,7 +498,7 @@ export function mountCollection(main) {
     if (!viewer.open) { viewer.showModal(); viewer.focus({ preventScroll: true }); }
   };
   on(viewer, 'click', event => {
-    if (event.target.closest('.hv-close') || event.target === viewer) viewer.close();
+    if (event.target.closest('.hv-close') || event.target === viewer || event.target.matches('.hv-stage')) viewer.close();
     else if (event.target.closest('.hv-prev')) show(list, at - 1);
     else if (event.target.closest('.hv-next')) show(list, at + 1);
   });

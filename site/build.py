@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import shutil
+import sys
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'dist'
@@ -57,6 +58,8 @@ SITE = 'https://yifanovo.com'
 col = json.loads((ROOT / 'collection.json').read_text())
 NAME, ALIAS, EN = col['name'], col.get('alias', ''), col['en']
 other = ALIAS or NAME
+# A count in a sentence is a round one: 30 → 30 多, 38 → 近 40.
+about = lambda n: f'近 {-(-n // 10) * 10} ' if n % 10 > 5 else f'{n // 10 * 10} 多' if n > 10 else f'{n} '
 pieces = sum(item.get('kind') != 'home' for item in col['collection']['items'])  # the photos of the house are not pieces
 games = len(col.get('games', {}).get('items', []))
 SHARE = f'{SITE}/assets/share-home.jpg'
@@ -65,8 +68,8 @@ maps = next((h for _, h in col['cover']['actions'] if 'maps' in h), '')
 home_desc = f'{NAME}，在这里你可以遇到一只小买米。我们一起逃离现实的烦恼，创造幸福的回忆，邀请预约制度开放中。又名反卷中心（{other}）。'
 META = {
     'home': (f'{NAME} · {EN}', home_desc),
-    'home/collection': (f'收藏 · {NAME}', f'{other}的收藏架：{pieces} 件手办、玩偶和小物件。慢慢逛，点开能看大图和它们的来处。'),
-    'home/games': (f'桌游 · {NAME}', f'今晚玩什么？{other}的桌游柜里有 {games} 盒，先抽一张再说。每一盒都写了怎么玩、几个人、要多久、烧不烧脑。'),
+    'home/collection': (f'收藏 · {NAME}', f'{other}的收藏架：{about(pieces)}件手办、玩偶和小物件。慢慢逛，点开能看大图和它们的来处。'),
+    'home/games': (f'桌游 · {NAME}', f'今晚玩什么？{other}的桌游柜里有 {about(games)}盒，先抽一张再说。每一盒都写了怎么玩、几个人、要多久、烧不烧脑。'),
 }
 esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
 base = (OUT / 'index.html').read_text()
@@ -113,3 +116,10 @@ urls = [('', '1.0'), ('home', '0.9'), ('home/collection', '0.8'), ('home/games',
 (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + ''.join(f'  <url><loc>{SITE}/{r}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>\n' for r, p in urls) + '</urlset>\n')
 print(f'Exported homepage and {len(routes)} routes to {OUT} (version {VERSION})')
+
+# Characters added since the font was last cut are drawn in some other font (on Windows, an ugly one). build_font.py
+# leaves a list of what it has.
+text = ''.join((ROOT / name).read_text() for name in FILES) + Path(__file__).read_text()
+lost = ''.join(sorted({c for c in text if '\u3400' <= c <= '\u9fff'} - set((ROOT / 'assets/fonts/characters.txt').read_text())))
+if lost:
+    print(f'NOT IN THE FONT, run build_font.py: {lost}', file=sys.stderr)

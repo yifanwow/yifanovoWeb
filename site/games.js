@@ -119,7 +119,7 @@ export function gamesPage(c) {
       <div class="gx-copy">
         <p class="gx-eyebrow"><span class="gx-line" aria-hidden="true"></span>PLAY IS A STATE OF MIND.</p>
         <h1 aria-label="Trust your instinct"><span>TRUST</span><span>YOUR</span><em>INSTINCT.</em></h1>
-        <div class="gx-note"><span class="gx-rule" aria-hidden="true"></span><p>${esc(g.kicker)}。<br>还有一点，不讲道理的直觉。</p></div>
+        <div class="gx-note"><span class="gx-rule" aria-hidden="true"></span><p>${esc(g.kicker)}。</p></div>
         <div class="gx-game">
           <span class="gx-wordmark" data-copy="name">${esc(first.name)}</span>
           <p data-copy="line">${esc(lineOf(first))}</p>
@@ -148,7 +148,7 @@ export function gamesPage(c) {
       <div class="gx-tally-in">
         <p class="gx-eyebrow"><span class="gx-line" aria-hidden="true"></span>THE CUPBOARD, IN NUMBERS</p>
         <div class="gx-tally-lead">
-          <h2 class="gx-tally-big" id="gx-tally-title"><b>${items.length}</b><span>种不同的桌游，<br>等你来揭晓，胜者究竟是谁。</span></h2>
+          <h2 class="gx-tally-big" id="gx-tally-title"><b>${Math.floor(items.length / 10) * 10}<i>+</i></b><span>不同的桌游，<br>等你来揭晓，胜者究竟是谁。</span></h2>
           <dl class="gx-tally-facts">
             <div><dt>几个人</dt><dd>${lo('players', 0)}<small>–</small>${hi('players', 1)}<small>人</small></dd></div>
             <div><dt>玩多久</dt><dd>${lo('time', 0)}<small>–</small>${hi('time', 1)}<small>分钟</small></dd></div>
