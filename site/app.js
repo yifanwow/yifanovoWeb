@@ -176,7 +176,9 @@ function render() {
   }
   main.innerHTML = html;
   // The site is 叙己 Yifanovo; inner pages put their own name in front.
-  document.title = title ? `${title} · 叙己 Yifanovo` : '叙己 Yifanovo';
+  // 家居 goes by its own name: what a shared link shows; the same titles as in build.py.
+  if (page === 'home' && title) document.title = room ? title : `${title} · ${data.collection.en}`;
+  else document.title = title ? `${title} · 叙己 Yifanovo` : '叙己 Yifanovo';
   document.querySelectorAll('#site-index .index-list a').forEach(link => {
     const here = link.pathname === location.pathname || (link.pathname !== '/' && location.pathname.startsWith(link.pathname + '/'));
     if (here) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');

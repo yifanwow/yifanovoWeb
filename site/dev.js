@@ -19,6 +19,7 @@ const SIZES = [['s', '小'], ['m', '中'], ['l', '大'], ['xl', '特大']];
 const CSS = `
 .dev-pill { position:fixed; left:16px; bottom:16px; z-index:2147483000; padding:8px 14px; border:1px solid #ffffff2e; border-radius:99px; background:#0d0e13e6; color:#d7c4a3; font:12px/1 -apple-system, "PingFang SC", sans-serif; letter-spacing:.12em; cursor:pointer; backdrop-filter:blur(8px); }
 .dev-pill:hover { border-color:#d7c4a3; }
+@media (max-width:600px) { .dev-pill { left:auto; right:12px; bottom:auto; top:74px; padding:7px 11px; font-size:11px; } }
 .dev-bar { position:fixed; left:50%; bottom:16px; z-index:2147483000; transform:translateX(-50%); display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px); padding:10px 12px 10px 18px; border:1px solid #d7c4a366; border-radius:14px; background:#0d0e13f0; color:#ebe6de; font:12px/1.5 -apple-system, "PingFang SC", sans-serif; box-shadow:0 20px 50px #000a; backdrop-filter:blur(10px); }
 .dev-bar b { color:#d7c4a3; font-weight:500; letter-spacing:.12em; white-space:nowrap; }
 .dev-bar span { flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#a5a3ad; }

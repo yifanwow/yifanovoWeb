@@ -145,6 +145,7 @@ const CARD_BACK = `<span class="lh-tn-back" aria-hidden="true"><svg viewBox="0 0
     <g class="is-dot"><circle cx="28" cy="48" r="1.1"/><circle cx="94" cy="58" r="1.5"/><circle cx="24" cy="142" r="1.5"/><circle cx="90" cy="150" r="1.1"/><circle cx="82" cy="22" r="1"/><circle cx="36" cy="176" r="1"/></g>
   </svg></span>`;
 const ARC = 9; // how many lie face down
+const SPARKS = 14; // the little stars thrown off when one is turned over
 // The ten in two piles of five (01–05 on the left, 06–10 on the right), each pile fanned a little unevenly, like
 // cards just put down: a card's sideways place, its height and its tilt.
 const FAN = [[-2, 6, -9], [-1, 1, -4.5], [0, 0, 1], [1, 3, 5.5], [2, 9, 10]];
@@ -282,15 +283,16 @@ const span = ([a, b], unit) => `${a === b ? a : `${a}–${b}`} ${unit}`;
 const box = g => g.art
   ? `<span class="lh-box has-art"><img src="/assets/games/${g.id}.webp" alt="" loading="lazy" decoding="async"></span>`
   : `<span class="lh-box" style="--h:${hue(g.id)}" aria-hidden="true"><b>${esc([...g.name][0])}</b><small>${esc(g.en)}</small></span>`;
-// The 桌游 slide: cards face down in an arc, and the one drawn for tonight turned up before them. It goes back to its
-// place and another is drawn when the slide comes forward, every so often after, when asked, or when a card in the
-// arc is picked; the one turned up leads to its game. Its words are laid out as 买米's.
+// The 桌游 slide: a deck, shuffled and spread in an arc, and the one drawn for tonight turned up before it. It goes
+// back to its place and another is drawn every so often, when asked, or when a card in the arc is picked; the one
+// turned up leads to its game. Its words are laid out as 买米's.
 function gamesSlide(tab, i) {
   const first = games[0];
   return shell(tab, i, ' lh-slide--games', `
-      <div class="lh-slide-media lh-tn" data-paint="${first.id}">
+      <div class="lh-slide-media lh-tn is-stacked" data-paint="${first.id}">
         <div class="lh-tn-arc" aria-hidden="true">${Array.from({ length: ARC }, (_, k) => `<span class="lh-tn-slot" data-slot="${k}" style="--k:${k - (ARC - 1) / 2}; --z:${k + 1}">${CARD_BACK}</span>`).join('')}</div>
-        <a class="lh-tn-card is-down is-away" style="--k:0; --z:${ARC}" href="/home/games#${first.id}" aria-label="${esc(first.name)}：去桌游页看看"><span class="lh-tn-in"><span class="lh-tn-face"><img src="${POSTER(first.id)}" alt="" width="600" height="1001" decoding="async"></span>${CARD_BACK}</span></a>
+        <span class="lh-tn-light" aria-hidden="true"><i class="lh-tn-ring"></i>${Array.from({ length: SPARKS }, () => '<i class="lh-tn-spark"></i>').join('')}</span>
+        <a class="lh-tn-card is-down is-away is-hidden" style="--k:0; --z:${ARC}" href="/home/games#${first.id}" aria-label="${esc(first.name)}：去桌游页看看"><span class="lh-tn-in"><span class="lh-tn-face"><img src="${POSTER(first.id)}" alt="" width="600" height="1001" decoding="async"><i class="lh-tn-glint" aria-hidden="true"></i></span>${CARD_BACK}</span></a>
       </div>
       <div class="lh-slide-text">
         ${tag(tab, i)}
@@ -1228,14 +1230,21 @@ export function mountCollection(main) {
       else ending();
     });
 
-    // The arc: the card turned up goes back to its place in it, face down, and another is drawn and turned over.
+    // The deck. At rest it is an arc of cards, face down, with one turned up before it (the stylesheet's own places);
+    // everything between is played here, with the same list of moves throughout, so a card swings along the arc
+    // rather than cutting across it. A shuffle: the card goes back, the arc closes into a pile, the pile is cut and
+    // riffled, spread again from left to right, and one is drawn. Left alone, a finger runs along the arc instead and
+    // stops at a card. A card picked by hand comes straight out.
     const tn = root.querySelector('.lh-tn');
     const tnCard = tn && tn.querySelector('.lh-tn-card');
+    const tnIn = tn && tn.querySelector('.lh-tn-in');
     const pickInfo = root.querySelector('.lh-pick-info');
-    let deckAt = '', deckSlot = -1, deckSpin = [], deckAuto = 0, deckHeld = false, deckBusy = false;
+    const slots = tn ? [...tn.querySelectorAll('.lh-tn-slot')] : [];
+    const MID = (slots.length - 1) / 2;
+    let step = 8; // degrees from one card in the arc to the next: the stylesheet's --step, read before each play
+    let deckAt = '', deckSlot = -1, deckAuto = 0, deckHeld = false, deckBusy = false, deckGone = false, acts = [];
     const land = g => {
       deckAt = g.id;
-      tnCard.querySelector('img').src = POSTER(g.id);
       tnCard.href = `/home/games#${g.id}`;
       tnCard.setAttribute('aria-label', `${g.name}：去桌游页看看`);
       paint(tn, g.id);
@@ -1244,49 +1253,179 @@ export function mountCollection(main) {
         <p class="lh-cat-line">${esc(g.line || g.pitch)}</p>
         <dl class="lh-cat-facts">${fact('人数', g.players, '人')}${fact('时长', g.time, '分钟')}<div><dt>难度</dt><dd>${esc(levelName(g))}</dd></div></dl>`;
     };
-    const deckLater = (fn, ms) => deckSpin.push(setTimeout(fn, ms));
-    const slots = tn ? [...tn.querySelectorAll('.lh-tn-slot')] : [];
-    function shuffle(at) {
+    const wait = ms => new Promise(done => setTimeout(done, ms));
+    const act = (el, frames, duration, easing = 'ease', delay = 0) => {
+      const a = el.animate(frames, { duration, easing, delay, fill: 'both' });
+      acts.push(a);
+      return a.finished.catch(() => {});
+    };
+    // Where a card is: `turn` degrees along the arc, `up` out of it (in card widths), then moved, tilted and sized.
+    const pose = (turn, { x = 0, y = 0, up = 0, tilt = 0, size = .66 } = {}) => {
+      const c = tnCard.offsetWidth, far = c * 1.75;
+      return `translate(${x * c}px, ${(y - .3) * c + far}px) rotate(${turn}deg) translateY(${-far - up * c}px) rotate(${tilt}deg) scale(${size})`;
+    };
+    const faceUp = () => pose(0, { y: .36, size: 1 });
+    const turnOf = k => (k - MID) * step;
+    const piled = (k, more = {}) => pose(0, { y: .2, size: .82, ...more, up: k * .012 + (more.up || 0) });
+    const frames = (n, at) => Array.from({ length: n + 1 }, (_, k) => ({ transform: at(k / n) }));
+    const flip = deg => `perspective(1100px) rotateX(0deg) rotateY(${deg}deg)`;
+    const inOut = t => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+    const out3 = t => 1 - (1 - t) ** 3;
+    const bump = d => Math.exp(-d * d * 1.1);
+    const flick = () => { if (soundReady()) tick(audio.currentTime, 3800 + Math.random() * 1800, .05 + Math.random() * .03, .022, .8); };
+
+    // The card turned up lifts, turns its back, and slides down into its place in the arc.
+    async function putBack() {
+      const turn = turnOf(deckSlot), side = Math.sign(turn) || 1;
+      act(tnIn, [{ transform: flip(0) }, { transform: flip(side * 180) }], 430, 'cubic-bezier(.5, 0, .3, 1)');
+      await act(tnCard, [{ transform: faceUp() }, { transform: pose(turn * .5, { y: .1, up: .42, size: .9 }), offset: .5 }, { transform: pose(turn, { up: .5 }) }], 400, 'cubic-bezier(.45, 0, .5, 1)');
+      tnCard.classList.add('is-away');
+      await act(tnCard, [{ transform: pose(turn, { up: .5 }) }, { transform: pose(turn) }], 180, 'cubic-bezier(.4, 0, .6, 1)');
+      flick();
+      // face down in its place it looks like the rest, so the place's own card takes over
+      slots[deckSlot].classList.remove('is-drawn');
+      tnCard.classList.add('is-hidden');
+    }
+    const gather = () => Promise.all(slots.map((slot, k) => act(slot, [
+      { transform: pose(turnOf(k)) }, { transform: piled(k) },
+    ], 300, 'cubic-bezier(.5, 0, .2, 1)', (MID - Math.abs(k - MID)) * 12)));
+    // Cut in two, then let fall one from each side in turn, and squared up.
+    async function riffle() {
+      const side = k => (k % 2 ? 1 : -1);
+      const apart = k => piled(k, { x: side(k) * .47, tilt: side(k) * 9, y: .16 });
+      await Promise.all(slots.map((slot, k) => act(slot, [{ transform: piled(k) }, { transform: apart(k) }], 230, 'cubic-bezier(.3, 0, .2, 1)')));
+      await Promise.all(slots.map((slot, k) => {
+        setTimeout(flick, 80 + k * 34);
+        return act(slot, [{ transform: apart(k) }, { transform: piled(k, { x: side(k) * .2, tilt: side(k) * 5, up: .16 }), offset: .5 }, { transform: piled(k) }], 210, 'cubic-bezier(.4, 0, .4, 1)', k * 34);
+      }));
+      clack();
+      await Promise.all(slots.map((slot, k) => act(slot, [{ transform: piled(k) }, { transform: piled(k, { size: .86 }), offset: .45 }, { transform: piled(k) }], 160, 'ease-in-out')));
+    }
+    // Swept out from the left: the pile rides along the arc and leaves each card at its place.
+    async function spread() {
+      const first = turnOf(0), last = turnOf(slots.length - 1);
+      await Promise.all(slots.map((slot, k) => act(slot, [{ transform: piled(k) }, { transform: pose(first, { up: k * .012 }) }], 210, 'cubic-bezier(.45, 0, .3, 1)')));
+      tn.classList.remove('is-stacked');
+      slots.forEach((_, k) => setTimeout(flick, 100 + k * 38));
+      await Promise.all(slots.map((slot, k) => act(slot, frames(36, t => {
+        const hand = first + (last + 20 - first) * inOut(t), rest = turnOf(k);
+        const gone = (hand - rest) / step; // how far the hand has gone past it
+        return pose(Math.min(hand, rest), { up: gone < 0 ? k * .012 : .13 * gone * Math.exp(1 - gone * 1.15) * Math.min(1, (1 - t) * 5) });
+      }), 560, 'linear')));
+    }
+    // A finger runs along the arc, each card rising as it passes, goes a little too far, and comes back to its choice.
+    async function browse(k) {
+      const from = k < MID ? slots.length + 1 : -2, over = k + (k < MID ? -1.8 : 1.8);
+      slots.forEach((_, j) => setTimeout(flick, 60 + j * 60));
+      await Promise.all(slots.map((slot, j) => act(slot, frames(44, t => {
+        const at = t < .62 ? from + (over - from) * inOut(t / .62) : over + (k - over) * inOut((t - .62) / .38);
+        return pose(turnOf(j), { up: .24 * bump(j - at) * Math.min(1, t * 8) });
+      }), 1180, 'linear')));
+    }
+    // The stars thrown off, in the card's own colour, and the ring that opens behind it.
+    const light = [...(tn ? tn.querySelectorAll('.lh-tn-spark') : [])];
+    const shine = () => {
+      const c = tnCard.offsetWidth;
+      act(tn.querySelector('.lh-tn-ring'), [{ opacity: 0, transform: 'scale(.92)' }, { opacity: .9, offset: .18 }, { opacity: 0, transform: 'scale(1.34)' }], 1100, 'cubic-bezier(.15, .6, .3, 1)', 330);
+      act(tnCard.querySelector('.lh-tn-glint'), [{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(230%) skewX(-18deg)' }], 900, 'cubic-bezier(.4, 0, .3, 1)', 340);
+      light.forEach((star, k) => {
+        const a = (k + Math.random() * .7) / light.length * 2 * Math.PI, d = 1 + Math.random() * .6, big = .5 + Math.random() * .9;
+        const at = (r, s, turn) => `translate(${Math.cos(a) * r * c}px, ${Math.sin(a) * r * c * 1.15}px) rotate(${turn}deg) scale(${s})`;
+        act(star, [{ opacity: 0, transform: at(.45, 0, 0) }, { opacity: 1, transform: at(d * .8, big, 50), offset: .35 }, { opacity: 0, transform: at(d, 0, 120) }], 1000 + Math.random() * 700, 'cubic-bezier(.1, .7, .3, 1)', 280 + Math.random() * 140);
+      });
+    };
+    // Drawn: it rises out of the arc (the others give way), swings round to the middle and is turned over.
+    async function draw(g, k, ready, raised) {
+      const turn = turnOf(k), side = Math.sign(turn) || 1;
+      tnCard.style.setProperty('--k', k - MID);
+      tnCard.style.setProperty('--z', k + 1);
+      tnCard.classList.add('is-down', 'is-away');
+      act(tnIn, [{ transform: flip(-side * 180) }, { transform: flip(-side * 180) }], 1);
+      const others = slots.map((slot, j) => ({ slot, j, aside: j === k ? 0 : Math.sign(j - k) * 5 / Math.abs(j - k) }));
+      deckSlot = k;
+      slots.forEach((slot, j) => slot.classList.toggle('is-drawn', j === k));
+      tnCard.classList.remove('is-hidden');
+      others.forEach(({ slot, j, aside }) => act(slot, [{ transform: pose(turnOf(j), { up: raised ? .24 * bump(j - k) : 0 }) }, { transform: pose(turnOf(j) + aside) }], 300, 'cubic-bezier(.3, 0, .2, 1)'));
+      flick();
+      await Promise.all([ready, act(tnCard, [{ transform: pose(turn, { up: raised ? .24 : 0 }) }, { transform: pose(turn, { up: .52 }) }], 320, 'cubic-bezier(.3, 0, .3, 1)')]);
+      if (deckGone) return;
+      tnCard.querySelector('img').src = POSTER(g.id);
+      tnCard.classList.remove('is-down', 'is-away');
+      act(tnCard, [
+        { transform: pose(turn, { up: .52 }), easing: 'cubic-bezier(.45, 0, .4, 1)' },
+        { transform: pose(turn * .35, { y: .16, up: .16, size: 1.12 }), offset: .56, easing: 'cubic-bezier(.4, 0, .2, 1)' },
+        { transform: faceUp() },
+      ], 980, 'linear');
+      const turned = act(tnIn, [
+        { transform: flip(-side * 180), easing: 'cubic-bezier(.5, 0, .35, 1)' },
+        { transform: flip(side * 14), offset: .66, easing: 'cubic-bezier(.4, 0, .4, 1)' },
+        { transform: flip(-side * 4), offset: .85, easing: 'ease-in-out' },
+        { transform: flip(0) },
+      ], 1080, 'linear');
+      await wait(400);
+      if (deckGone) return;
+      land(g);
+      pickInfo.classList.remove('is-dealing');
+      shine(); clack(); nudge(14);
+      // as it lands, the arc closes again and the news runs outwards along it
+      others.forEach(({ slot, j, aside }) => act(slot, [
+        { transform: pose(turnOf(j) + aside) }, { transform: pose(turnOf(j) + aside * .3, { up: .1 }), offset: .45 }, { transform: pose(turnOf(j)) },
+      ], 560, 'ease-in-out', Math.abs(j - k) * 45));
+      await turned;
+      await wait(900); // until the last of the light is gone
+    }
+    // how: 'riffle' (asked for, and the first time), 'browse' (by itself), or 'pick' with the card's place in the arc.
+    async function shuffle(how, at, after = 0) {
       if (!tn || deckBusy || !games.length) return;
       let g;
       do g = games[Math.floor(Math.random() * games.length)]; while (games.length > 1 && g.id === deckAt);
-      if (reduced) { land(g); tnCard.classList.remove('is-down', 'is-away'); return; }
+      if (reduced || !tn.animate) { tnCard.querySelector('img').src = POSTER(g.id); land(g); tn.classList.remove('is-stacked'); tnCard.classList.remove('is-down', 'is-away', 'is-hidden'); return; }
       let k = at;
       while (!(k >= 0) || k === deckSlot) k = Math.floor(Math.random() * slots.length);
       deckBusy = true;
+      step = parseFloat(getComputedStyle(tn).getPropertyValue('--step')) || 8;
+      const before = acts; acts = [];
+      tn.classList.add('is-playing'); pickInfo.classList.add('is-dealing');
       const pic = new Image(); pic.src = POSTER(g.id);
-      const ready = (pic.decode ? pic.decode() : Promise.resolve()).catch(() => {});
-      const up = !tnCard.classList.contains('is-away');
-      tnCard.classList.add('is-down', 'is-away');
-      deckLater(() => ready.then(() => {
-        if (!tn.isConnected) return;
-        // back in its place, face down, it looks like the rest: it trades places with the one drawn unseen
-        tnCard.style.transition = 'none';
-        tnCard.style.setProperty('--k', k - (slots.length - 1) / 2);
-        tnCard.style.setProperty('--z', k + 1);
-        slots.forEach((slot, j) => slot.classList.toggle('is-drawn', j === k));
-        deckSlot = k;
-        void tnCard.offsetWidth; tnCard.style.transition = '';
-        land(g);
-        deckLater(() => { tnCard.classList.remove('is-down', 'is-away'); clack(); nudge(14); deckLater(() => { deckBusy = false; }, 900); }, 60);
-      }), up ? 860 : 260);
+      const ready = Promise.race([(pic.decode ? pic.decode() : Promise.resolve()).catch(() => {}), wait(4000)]);
+      before.forEach(a => a.cancel());
+      const back = deckSlot >= 0 ? putBack() : Promise.resolve();
+      await back;
+      if (after) await wait(after);
+      if (how === 'riffle' && !deckGone) { if (!tn.classList.contains('is-stacked')) await gather(); if (!deckGone) await riffle(); if (!deckGone) await spread(); }
+      if (how === 'browse' && !deckGone) await browse(k);
+      if (!deckGone) await draw(g, k, ready, how === 'browse');
+      // everything is now where the stylesheet has it: let go of the moves
+      acts.forEach(a => a.cancel()); acts = [];
+      tn.classList.remove('is-playing');
+      deckBusy = false;
     }
     function deckState() {
       if (!tn) return;
       const live = tn.closest('.lh-slide').classList.contains('is-live');
       clearInterval(deckAuto); deckAuto = 0;
       if (!live) return;
-      if (!deckAt) shuffle();
-      if (!reduced) deckAuto = setInterval(() => { if (!deckHeld && !document.hidden) shuffle(); }, 9000);
+      if (!deckAt) shuffle('riffle', -1, 450); // once the slide has come to rest
+      if (!reduced) deckAuto = setInterval(() => { if (!deckHeld && !document.hidden) shuffle('browse'); }, 11000);
     }
     if (tn) {
       on(tn, 'pointerenter', event => { if (event.pointerType !== 'touch') deckHeld = true; });
       on(tn, 'pointerleave', () => { deckHeld = false; });
-      on(root.querySelector('.lh-shuffle'), 'click', () => { shuffle(); deckState(); });
+      on(root.querySelector('.lh-shuffle'), 'click', () => { nudge(10); shuffle('riffle'); deckState(); });
       on(tn, 'click', event => {
         const slot = event.target.closest('.lh-tn-slot');
-        if (slot && tn.closest('.lh-slide').classList.contains('is-current')) { shuffle(Number(slot.dataset.slot)); deckState(); }
+        if (slot && tn.closest('.lh-slide').classList.contains('is-current')) { nudge(10); shuffle('pick', Number(slot.dataset.slot)); deckState(); }
       });
+      // Under the mouse the card turned up leans towards it, and the light moves over its face.
+      on(tnCard, 'pointermove', event => {
+        if (event.pointerType === 'touch' || reduced) return;
+        const r = tnCard.getBoundingClientRect(), x = clamp((event.clientX - r.left) / r.width, 0, 1), y = clamp((event.clientY - r.top) / r.height, 0, 1);
+        tnCard.style.setProperty('--ry', `${((x - .5) * 22).toFixed(1)}deg`);
+        tnCard.style.setProperty('--rx', `${((.5 - y) * 16).toFixed(1)}deg`);
+        tnCard.style.setProperty('--gx', `${(x * 100).toFixed(0)}%`);
+        tnCard.style.setProperty('--gy', `${(y * 100).toFixed(0)}%`);
+      });
+      on(tnCard, 'pointerleave', () => { tnCard.style.setProperty('--ry', '0deg'); tnCard.style.setProperty('--rx', '0deg'); });
     }
 
     return {
@@ -1297,7 +1436,7 @@ export function mountCollection(main) {
         if (sampler) cancelAnimationFrame(sampler);
         clearTimeout(arriving);
         clearTimeout(fanTimer); clearInterval(fanTurn);
-        clearInterval(deckAuto); deckSpin.forEach(clearTimeout);
+        clearInterval(deckAuto); deckGone = true; acts.forEach(a => a.cancel());
         if (painter) cancelAnimationFrame(painter);
         hush();
         if (music) music.pause();

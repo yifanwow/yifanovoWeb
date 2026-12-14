@@ -49,20 +49,24 @@ data = json.loads((ROOT / 'content.json').read_text())
 routes = ['home', 'home/collection', 'home/games', 'poetry', 'article', 'project', 'photos']
 routes += ['poetry/' + p['id'] for p in data['poems']]
 routes += ['article/' + p['id'] for p in data['articles']]
-# What search engines see before any script runs: each 家居 page its own title and description (both its names,
-# 饭饭卢浮宫 and 西雅图卢浮宫, so a search for either finds it), its address, its card for links shared elsewhere, and
-# on /home what the place is (schema.org). The page's script replaces the few lines in <main> as soon as it runs.
+# What search engines and shared links see before any script runs: each 家居 page its own short title (a shared card
+# shows little more than its name) and a description with its other name, 西雅图卢浮宫, so a search for that
+# finds it too (a card shows only about the first thirty characters); its address, a square picture for the card (艾斯, from
+# img_3476), and on /home what the place is (schema.org). The page's script replaces the few lines in <main> as soon as it runs.
 SITE = 'https://yifanovo.com'
 col = json.loads((ROOT / 'collection.json').read_text())
 NAME, ALIAS, EN = col['name'], col.get('alias', ''), col['en']
-both = f'{NAME}（{ALIAS}）' if ALIAS else NAME
-pieces, games = len(col['collection']['items']), len(col.get('games', {}).get('items', []))
+other = ALIAS or NAME
+pieces = sum(item.get('kind') != 'home' for item in col['collection']['items'])  # the photos of the house are not pieces
+games = len(col.get('games', {}).get('items', []))
+SHARE = f'{SITE}/assets/share-home.jpg'
 maps = next((h for _, h in col['cover']['actions'] if 'maps' in h), '')
-home_desc = f'{both}，{EN}：西雅图一个家里的私人收藏馆。{pieces} 件手办与收藏、{games} 盒桌游、猫咪买米、电影夜和跟着音乐变色的全屋灯光。'
+# the owner's own words
+home_desc = f'{NAME}，在这里你可以遇到一只小买米。我们一起逃离现实的烦恼，创造幸福的回忆，邀请预约制度开放中。又名反卷中心（{other}）。'
 META = {
-    'home': (f'{NAME} · {ALIAS} {EN} · 叙己 Yifanovo', home_desc),
-    'home/collection': (f'收藏 · {both} · 叙己 Yifanovo', f'{both}的收藏：{pieces} 件手办、玩偶和小物件，每一件都有它的故事。'),
-    'home/games': (f'桌游 · {both} · 叙己 Yifanovo', f'{both}的桌游柜：{games} 盒桌游，玩法速览、五维图和今晚推荐。'),
+    'home': (f'{NAME} · {EN}', home_desc),
+    'home/collection': (f'收藏 · {NAME}', f'{other}的收藏架：{pieces} 件手办、玩偶和小物件。慢慢逛，点开能看大图和它们的来处。'),
+    'home/games': (f'桌游 · {NAME}', f'今晚玩什么？{other}的桌游柜里有 {games} 盒，先抽一张再说。每一盒都写了怎么玩、几个人、要多久、烧不烧脑。'),
 }
 esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
 base = (OUT / 'index.html').read_text()
@@ -74,12 +78,14 @@ def page_for(route):
     head = (f'<title>{esc(title)}</title>\n    <link rel="canonical" href="{url}">\n'
             f'    <meta property="og:type" content="website">\n    <meta property="og:site_name" content="叙己 Yifanovo">\n'
             f'    <meta property="og:title" content="{esc(title)}">\n    <meta property="og:description" content="{esc(desc)}">\n'
-            f'    <meta property="og:url" content="{url}">\n    <meta property="og:image" content="{SITE}/assets/caer-fannos.png">\n'
-            f'    <meta name="keywords" content="{esc(NAME)},{esc(ALIAS)},{esc(EN)},西雅图,Seattle,私人收藏,手办,桌游">')
+            f'    <meta property="og:url" content="{url}">\n    <meta property="og:image" content="{SHARE}">\n'
+            f'    <meta property="og:image:width" content="640">\n    <meta property="og:image:height" content="640">\n'
+            f'    <meta name="twitter:card" content="summary">\n    <link rel="apple-touch-icon" href="/assets/share-home-icon.png">\n'
+            f'    <meta name="keywords" content="{esc(NAME)},{esc(ALIAS)},{esc(EN)},反卷中心,西雅图,Seattle,私人收藏,手办,桌游">')
     if route == 'home':
         place = {'@context': 'https://schema.org', '@type': 'TouristAttraction', 'name': NAME,
-                 'alternateName': [x for x in (ALIAS, EN, 'Seattle Louvre') if x], 'description': desc, 'url': url,
-                 'image': f'{SITE}/assets/caer-fannos.png',
+                 'alternateName': [x for x in (ALIAS, EN, 'Seattle Louvre', '反卷中心') if x], 'description': desc, 'url': url,
+                 'image': SHARE,
                  'address': {'@type': 'PostalAddress', 'addressLocality': 'Seattle', 'addressRegion': 'WA', 'addressCountry': 'US'}}
         if maps:
             place['sameAs'] = [maps]
@@ -89,6 +95,8 @@ def page_for(route):
     html = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', html, count=1)
     pre = (f'<div class="loading prerender"><h1>{esc(NAME)}</h1><p>{esc(ALIAS)} · {esc(EN)}</p><p>{esc(desc)}</p>'
            f'<p><a href="/home">{esc(NAME)}</a> · <a href="/home/collection">收藏</a> · <a href="/home/games">桌游</a></p></div>')
+    # apps that read no og: tags take the first large picture in the page for the card
+    html = html.replace('<body>', f'<body>\n    <img class="share-cover" src="/assets/share-home.jpg" width="640" height="640" alt="" aria-hidden="true" fetchpriority="low" style="position:absolute;left:-9999px;top:0">', 1)
     return html.replace('<p class="loading">正在翻开这一页…</p>', pre, 1)
 assert '<title>叙己 Yifanovo</title>' in base and '<p class="loading">正在翻开这一页…</p>' in base
 for route in routes:
