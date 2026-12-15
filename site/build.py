@@ -15,7 +15,7 @@ OUT.mkdir()
 # the 影音 slide's clip, music and still (cut from a commercial film) are published, as the site's owner decided.
 # They stay out of git (.gitignore), so the public repository does not carry them.
 PRIVATE = set()
-FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'devices3d.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'devices.js', 'content.json', 'collection.json']
+FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'devices3d.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'vh.js', 'devices.js', 'content.json', 'collection.json']
 for name in FILES:
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)
