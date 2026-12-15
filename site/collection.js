@@ -489,8 +489,10 @@ export function mountCollection(main) {
       picture.classList.add('is-out');
       setTimeout(() => { swap(); picture.decode().catch(() => {}).finally(() => picture.classList.remove('is-out')); }, 260);
     } else swap();
-    const [no, of] = entry.of ? [entry.k + 1, entry.of] : [at + 1, list.length];
+    // the number is the piece's place in the whole list it was opened from
+    const [no, of] = entry.n ? [entry.n, entry.total] : [at + 1, list.length];
     pageNo.innerHTML = of > 1 ? `<i>${no}</i> / ${of}` : '';
+    zoom.reset(false);
     if (tones[entry.name]) viewer.style.setProperty('--vt', tones[entry.name]);
     viewer.classList.toggle('is-single', list.length < 2);
     [at + 1, at - 1].forEach(n => { const next = list[(n + list.length) % list.length]; if (next) new Image().src = src(next.name, 'l'); });
@@ -498,7 +500,9 @@ export function mountCollection(main) {
     if (!viewer.open) { viewer.showModal(); viewer.focus({ preventScroll: true }); }
   };
   on(viewer, 'click', event => {
-    if (event.target.closest('.hv-close') || event.target === viewer || event.target.matches('.hv-stage')) viewer.close();
+    if (performance.now() - zoom.last < 450) return; // the end of a pinch or a drag is no tap
+    if (event.target.closest('.hv-frame') && zoom.scale > 1) zoom.reset(true);
+    else if (event.target.closest('.hv-close, .hv-frame') || event.target === viewer || event.target.matches('.hv-stage')) viewer.close();
     else if (event.target.closest('.hv-prev')) show(list, at - 1);
     else if (event.target.closest('.hv-next')) show(list, at + 1);
   });
@@ -511,11 +515,58 @@ export function mountCollection(main) {
   let swipeX = null, swipeY = 0;
   on(viewer, 'touchstart', event => { if (event.touches.length === 1) { swipeX = event.touches[0].clientX; swipeY = event.touches[0].clientY; } else swipeX = null; }, { passive: true });
   on(viewer, 'touchend', event => {
-    if (swipeX == null) return;
+    if (swipeX == null || zoom.scale > 1 || zoom.last > performance.now() - 450) { swipeX = null; return; }
     const t = event.changedTouches[0], dx = t.clientX - swipeX, dy = t.clientY - swipeY;
     swipeX = null;
     if (list.length > 1 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) show(list, at + (dx < 0 ? 1 : -1));
   });
+  // Two fingers enlarge the photo (up to 4 times) about the point between them; one finger then moves it about, kept
+  // within the photo's edges. Let go below its own size and it settles back.
+  const zoom = (() => {
+    const z = { scale: 1, x: 0, y: 0, last: 0 };
+    let pinch = null, pan = null;
+    const box = () => picture.getBoundingClientRect();
+    const apply = smooth => { picture.style.transition = smooth ? 'transform .35s var(--ease), opacity .26s ease' : 'opacity .26s ease'; picture.style.transform = z.scale > 1 ? `translate(${z.x}px, ${z.y}px) scale(${z.scale})` : ''; viewer.classList.toggle('is-zoomed', z.scale > 1); };
+    const bound = () => { const w = picture.offsetWidth, h = picture.offsetHeight, mx = (z.scale - 1) * w / 2, my = (z.scale - 1) * h / 2; z.x = Math.max(-mx, Math.min(mx, z.x)); z.y = Math.max(-my, Math.min(my, z.y)); };
+    z.reset = smooth => { z.scale = 1; z.x = z.y = 0; pinch = pan = null; apply(smooth); };
+    const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+    const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const stage = viewer.querySelector('.hv-stage');
+    on(stage, 'touchstart', event => {
+      const t = event.touches;
+      if (t.length === 2) {
+        const r = box(), [cx, cy] = mid(t);
+        // the point under the fingers, measured from the photo's centre at its own size
+        pinch = { d: gap(t), s: z.scale, px: (cx - (r.left + r.width / 2)) / z.scale, py: (cy - (r.top + r.height / 2)) / z.scale, x: z.x, y: z.y, cx, cy };
+        pan = null; z.last = performance.now();
+      } else if (t.length === 1 && z.scale > 1) pan = { x: t[0].clientX - z.x, y: t[0].clientY - z.y, moved: false };
+    }, { passive: true });
+    on(stage, 'touchmove', event => {
+      const t = event.touches;
+      if (pinch && t.length === 2) {
+        event.preventDefault();
+        const [cx, cy] = mid(t), s = Math.max(.8, Math.min(4, pinch.s * gap(t) / pinch.d));
+        z.x = pinch.x + (cx - pinch.cx) - pinch.px * (s - pinch.s); z.y = pinch.y + (cy - pinch.cy) - pinch.py * (s - pinch.s); z.scale = s;
+        apply(false); z.last = performance.now();
+      } else if (pan && t.length === 1) {
+        event.preventDefault();
+        z.x = t[0].clientX - pan.x; z.y = t[0].clientY - pan.y; bound(); apply(false);
+        if (!pan.moved && Math.abs(z.x) + Math.abs(z.y) > 0) pan.moved = true;
+        z.last = performance.now();
+      } else if (z.scale > 1) event.preventDefault();
+    }, { passive: false });
+    on(stage, 'touchend', event => {
+      if (pinch && event.touches.length < 2) {
+        pinch = null; z.last = performance.now();
+        if (z.scale < 1.05) z.reset(true); else { bound(); apply(true); }
+        if (event.touches.length === 1 && z.scale > 1) pan = { x: event.touches[0].clientX - z.x, y: event.touches[0].clientY - z.y };
+      } else if (!event.touches.length) pan = null;
+    });
+    // Safari's own page zoom stays out of the viewer
+    on(viewer, 'gesturestart', event => event.preventDefault());
+    on(viewer, 'close', () => z.reset(false));
+    return z;
+  })();
   const itemPhotos = item => item.photos.map(name => ({ name, title: item.title, from: item.from || '', note: item.note || '', where: KIND[item.kind] }));
   const ownerOf = new Map();
   items.forEach(item => item.photos.forEach(name => { if (!ownerOf.has(name)) ownerOf.set(name, item); }));
@@ -526,7 +577,9 @@ export function mountCollection(main) {
   });
   // Where each photo belongs, so a photo on the cover opens with its own set and name.
   const home = new Map();
-  items.forEach(item => { const set = itemPhotos(item); set.forEach((entry, k) => home.set(entry.name, [set, k])); });
+  // a piece opens among the whole collection, in its order, numbered by its place in it
+  const everything = items.flatMap((item, i) => itemPhotos(item).map((entry, k, set) => ({ ...entry, k, of: set.length, n: i + 1, total: items.length })));
+  everything.forEach((entry, at) => { if (!home.has(entry.name)) home.set(entry.name, [everything, at]); });
   rooms.forEach(tab => { const set = tabPhotos(tab); set.forEach((entry, k) => { if (!home.has(entry.name)) home.set(entry.name, [set, k]); }); });
   const openPhoto = name => { const [set, k] = home.get(name) || [[{ name, title: c.name, where: c.en }], 0]; show(set, k); };
 
@@ -1661,10 +1714,11 @@ export function mountCollection(main) {
     // its own photos first, then on through the rest of the wall as it is shown (the same kind), in order
     const run = [];
     let start = 0;
-    shots.filter(s => !s.hidden).forEach(s => {
+    const shown = shots.filter(s => !s.hidden);
+    shown.forEach((s, n) => {
       const set = itemPhotos(items[Number(s.dataset.item)]);
       if (s === el) start = run.length + Number(el.dataset.view || 0);
-      set.forEach((entry, k) => run.push({ ...entry, k, of: set.length }));
+      set.forEach((entry, k) => run.push({ ...entry, k, of: set.length, n: n + 1, total: shown.length }));
     });
     show(run, start);
   });

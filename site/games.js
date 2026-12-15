@@ -384,10 +384,10 @@ export function mountGames(main) {
 
   // ---- The shuffle: when nobody can decide. A few games put in from anywhere on the page (a ＋ on each poster, the
   // stage, the rules), kept in a tray at the bottom; shuffled face down on a table of their own; one turned up. ----
-  const MAX = 10, KEY = 'gx-shuffle';
-  try { chosen = JSON.parse(localStorage.getItem(KEY) || '[]').filter(id => typeof id === 'string'); } catch { chosen = []; }
+  // Every visit starts with an empty tray: what was put in last time is not brought back (and the old saved list goes).
+  const MAX = 10;
+  try { localStorage.removeItem('gx-shuffle'); } catch { /* storage off */ }
   const tray = $('.gx-tray'), table = deck.querySelector('.gx-deck-table'), say = deck.querySelector('.gx-deck-say'), result = deck.querySelector('.gx-deck-result');
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { /* private mode: it lasts the visit */ } };
   const label = (b, yes) => {
     if (!b) return;
     b.setAttribute('aria-pressed', String(yes));
@@ -414,7 +414,7 @@ export function mountGames(main) {
     if (chosen.includes(id)) chosen = chosen.filter(x => x !== id);
     else if (chosen.length >= MAX) { $('.gx-sr').textContent = `最多放 ${MAX} 盒`; tray.classList.remove('is-full'); void tray.offsetWidth; tray.classList.add('is-full'); return; }
     else chosen = [...chosen, id];
-    keep(); syncPicks();
+    syncPicks();
     $('.gx-sr').textContent = chosen.includes(id) ? `${g.name} 放进洗牌了，一共 ${chosen.length} 盒` : `${g.name} 拿出来了`;
   };
 
@@ -446,14 +446,17 @@ export function mountGames(main) {
   const dealCard = g => `<button type="button" class="gx-deal" data-deal="${g.id}" tabindex="-1" aria-label="一张背面朝上的牌">
       <span class="gx-deal-in"><span class="gx-deal-face" style="${vars(g, posters)}">${posters[g.id] ? `<img src="/assets/games/poster/${g.id}.webp" alt="" decoding="async">` : `<b>${esc(g.name)}</b>`}</span><span class="gx-deal-back" aria-hidden="true"><i>TRUST<br>YOUR<br><em>INSTINCT.</em></i></span></span></button>`;
 
-  const shuffle = async () => {
-    if (chosen.length < 2) return;
+  // the games on the table: those put in, or five drawn at random for this one shuffle (which stay out of the tray)
+  let dealt = [];
+  const shuffle = async (ids = chosen) => {
+    if (ids.length < 2) return;
+    dealt = [...ids];
     const token = ++run, alive = () => token === run && deck.open;
     deck.className = 'gx-deck'; result.hidden = true; result.innerHTML = '';
     deck.querySelector('[data-deck-auto]').disabled = false;
     if (!deck.open) open(deck);
     measure();
-    table.innerHTML = chosen.map(id => dealCard(byId[id])).join('');
+    table.innerHTML = dealt.map(id => dealCard(byId[id])).join('');
     cards = [...table.querySelectorAll('.gx-deal')];
     // dealt up from below the table, face up, into a row
     cards.forEach((el, k) => { place(el, { y: size.h * .75, r: jiggle(20), z: k + 1 }); el.classList.add('is-away'); });
@@ -530,7 +533,7 @@ export function mountGames(main) {
   on(table, 'click', e => { const c = e.target.closest('.gx-deal'); if (c) reveal(c); });
   on(deck, 'click', e => {
     if (e.target.closest('[data-deck-auto]')) roll();
-    else if (e.target.closest('[data-deck-again]')) shuffle();
+    else if (e.target.closest('[data-deck-again]')) shuffle(dealt);
     else { const r = e.target.closest('[data-deck-rules]'); if (r) { deck.close(); openRules(r.dataset.deckRules); } }
   });
   on(window, 'resize', () => { if (deck.open && deck.classList.contains('is-picking')) { measure(); fan(hand); } });
@@ -541,18 +544,15 @@ export function mountGames(main) {
     else if (t.dataset.unshuffle) toggle(t.dataset.unshuffle);
     else if (t.hasAttribute('data-shuffle-stage')) toggle(selected);
     else if (t.hasAttribute('data-shuffle-rules')) toggle(rules.dataset.game);
-    else if (t.hasAttribute('data-shuffle-clear')) { chosen = []; keep(); syncPicks(); $('.gx-sr').textContent = '洗牌清空了'; }
+    else if (t.hasAttribute('data-shuffle-clear')) { chosen = []; syncPicks(); $('.gx-sr').textContent = '洗牌清空了'; }
     else shuffle();
   });
-  // The last word: nothing put in yet, so five at random (of those that suit the number of players chosen) go in
-  // and are shuffled; with some put in already, those are.
+  // The last word: nothing put in yet, so five at random (of those that suit the number of players chosen) are
+  // shuffled, without going into the tray; with some put in already, those are.
   on($('[data-shuffle-five]'), 'click', () => {
-    if (chosen.length < 2) {
-      const pool = items.filter(g => fits(g, seats));
-      chosen = mixed(pool.length >= 2 ? pool : items).slice(0, 5).map(g => g.id);
-      keep(); syncPicks();
-    }
-    shuffle();
+    if (chosen.length >= 2) return shuffle();
+    const pool = items.filter(g => fits(g, seats));
+    shuffle(mixed(pool.length >= 2 ? pool : items).slice(0, 5).map(g => g.id));
   });
   // The posters drifting by: slower under the pointer, never still; each opens its game.
   const rate = r => () => { const a = $('.gx-marquee-track')?.getAnimations()[0]; if (a) a.updatePlaybackRate(r); };

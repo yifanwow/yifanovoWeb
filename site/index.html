@@ -9,6 +9,23 @@
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/yifanovo-serif.woff2" as="font" type="font/woff2" crossorigin media="(max-width:860.9px), (min-resolution:1.5501dppx), (-webkit-min-device-pixel-ratio:1.5501)">
     <link rel="preload" href="/assets/fonts/yifanovo-serif-text.woff2" as="font" type="font/woff2" crossorigin media="(min-width:861px) and (max-resolution:1.55dppx), (min-width:861px) and (-webkit-max-device-pixel-ratio:1.55)">
+    <script>
+      // Phones and tablets: the screen's height for the layout (--vh, a hundredth of it) only ever grows, as the address
+      // bar or a toolbar folds away; it never shrinks when they come back (or the keyboard opens), so nothing moves
+      // while scrolling. A new width (turning the device, a split screen) measures it afresh. Computers keep CSS's own.
+      (() => {
+        if (!matchMedia('(hover:none) and (pointer:coarse)').matches) return;
+        const root = document.documentElement;
+        let w = root.clientWidth, h = innerHeight;
+        const set = () => root.style.setProperty('--vh', h / 100 + 'px');
+        set();
+        addEventListener('resize', () => {
+          if (visualViewport && Math.abs(visualViewport.scale - 1) > .01) return; // a pinch zoom is no new screen
+          const nw = root.clientWidth, nh = innerHeight;
+          if (nw !== w) { w = nw; h = nh; set(); } else if (nh > h) { h = nh; set(); }
+        }, { passive: true });
+      })();
+    </script>
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/poetry.css">
     <link rel="stylesheet" href="/home.css">

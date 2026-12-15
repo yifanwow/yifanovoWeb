@@ -16,7 +16,7 @@
 /* ---- 家居: the board, live ---- */
 /* The board on the left, turned in the room's perspective; the words on the right. --px/--py: where the mouse is
    over it (-1 to 1), for the lean; --glow: the board's own colour, on the wall behind it. */
-.lh-devices { position:relative; padding:min(7vh, 80px) var(--edge) min(4vh, 44px); }
+.lh-devices { position:relative; padding:min(calc(var(--vh, 1vh) * 7), 80px) var(--edge) min(calc(var(--vh, 1vh) * 4), 44px); }
 .lh-devices[hidden], .lh-vb[hidden] { display:none; }
 .lh-devices-list { display:grid; grid-template-columns:1fr; gap:24px; max-width:1240px; margin:0 auto; }
 /* a device's card: its picture on the left, its words on the right, in a quiet frame */
@@ -95,7 +95,7 @@
 
 /* narrower: the words, then the board, then its uses */
 @media (max-width:900px) {
-  .lh-devices { padding:6vh var(--edge) 3vh; }
+  .lh-devices { padding:calc(var(--vh, 1vh) * 6) var(--edge) calc(var(--vh, 1vh) * 3); }
   .lh-vb { grid-template-columns:1fr; gap:0; padding:22px 20px 26px; }
   .lh-vb-copy { display:contents; }
   .lh-vb-head { order:-2; }
@@ -262,7 +262,7 @@
 .vbp *, .vbp *::before, .vbp *::after { box-sizing:border-box; }
 .vbp button, .vbp [role=tab] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .vbp button:focus-visible, .vbp a:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
-.vbp::before { content:''; position:fixed; left:0; right:0; top:0; height:100vh; height:100lvh; z-index:0; pointer-events:none; background:radial-gradient(56% 52% at 24% 34%, var(--ambient), transparent 72%); opacity:.9; transition:background 1s; }
+.vbp::before { content:''; position:fixed; left:0; right:0; top:0; height:calc(var(--vh, 1vh) * 100); height:100lvh; z-index:0; pointer-events:none; background:radial-gradient(56% 52% at 24% 34%, var(--ambient), transparent 72%); opacity:.9; transition:background 1s; }
 .vbp .lh-ambient { display:none; }
 
 /* the line under the site's header (its size and type are games.css's, shared with the games page): the way back, where this is, the games */
@@ -272,8 +272,8 @@
 .vbp-mast .vbp-mast-go { color:var(--ink); }
 .vbp-mast-go span { font-size:var(--t14); }
 
-.vbp-main { position:relative; z-index:1; padding:clamp(30px, 5svh, 64px) var(--pad) 120px; }
-.vbp-head { display:grid; grid-template-columns:auto 1fr; align-items:end; gap:22px 5%; margin-bottom:clamp(30px, 5svh, 54px); }
+.vbp-main { position:relative; z-index:1; padding:clamp(30px, calc(var(--vh, 1svh) * 5), 64px) var(--pad) 120px; }
+.vbp-head { display:grid; grid-template-columns:auto 1fr; align-items:end; gap:22px 5%; margin-bottom:clamp(30px, calc(var(--vh, 1svh) * 5), 54px); }
 .vbp-eyebrow { grid-column:1 / -1; margin:0; font-size:var(--t12); font-weight:500; letter-spacing:.15em; }
 .vbp-eyebrow i { display:inline-block; width:24px; height:1px; margin-right:13px; vertical-align:middle; background:var(--accent); transition:background .6s; }
 .vbp-head h1 { margin:0; font:500 clamp(54px, 6vw, 104px)/.86 var(--sans); letter-spacing:-.075em; color:var(--ink); }

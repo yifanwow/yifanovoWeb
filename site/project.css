@@ -6,7 +6,7 @@ html:has(body.theme-project),body.theme-project { overscroll-behavior-y:none; }
 
 
 /* The code layer: fixed behind the whole page, above the mist, below every section. */
-.code-field { position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:0;pointer-events:none;
+.code-field { position:fixed;left:0;top:0;width:100vw;height:calc(var(--vh, 1vh) * 100);height:100lvh;z-index:0;pointer-events:none;
   /* The navigation stays clear: code fades out before it reaches the header. */
   -webkit-mask-image:linear-gradient(transparent 0,transparent 72px,rgba(0,0,0,.35) 120px,#000 190px);mask-image:linear-gradient(transparent 0,transparent 72px,rgba(0,0,0,.35) 120px,#000 190px); }
 .theme-project .site-header { position:relative;z-index:30; }
@@ -14,9 +14,9 @@ html:has(body.theme-project),body.theme-project { overscroll-behavior-y:none; }
 .theme-project main>*:not(.code-field):not(.code-film):not(.archive-preview) { position:relative;z-index:1; }
 
 /* First screen: only words over the film written in code. */
-.proj-hero { height:calc(100svh - 88px);min-height:520px; }
+.proj-hero { height:calc(calc(var(--vh, 1svh) * 100) - 88px);min-height:520px; }
 /* The copy sits in a calm pool: the code dims around it. */
-.proj-hero-copy { position:absolute;left:0;bottom:clamp(64px,13vh,150px);max-width:min(36vw,520px); }
+.proj-hero-copy { position:absolute;left:0;bottom:clamp(64px,calc(var(--vh, 1vh) * 13),150px);max-width:min(36vw,520px); }
 .proj-hero h1 { position:relative;white-space:nowrap; }
 /* Now and then the title tears: two coloured copies slip sideways in thin slices, for a fraction of a second. */
 .proj-hero h1:before,.proj-hero h1:after { content:attr(data-text);position:absolute;left:0;top:0;pointer-events:none;opacity:0;text-shadow:none; }
@@ -39,14 +39,14 @@ html:has(body.theme-project),body.theme-project { overscroll-behavior-y:none; }
 .proj-slogan:after { content:'';display:inline-block;width:.55em;height:1.05em;margin-left:.2em;vertical-align:-.15em;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:caret 1.1s steps(1) infinite; }
 @keyframes caret { 50% { opacity:0; } }
 .proj-lede { margin:18px 0 0;font:400 var(--t15)/1.9 var(--serif);letter-spacing:.16em;color:#c9c3cf; }
-.proj-scroll { position:absolute;right:0;bottom:clamp(40px,9vh,96px);font:400 var(--t11)/1 var(--mono);color:#8a8696; }
+.proj-scroll { position:absolute;right:0;bottom:clamp(40px,calc(var(--vh, 1vh) * 9),96px);font:400 var(--t11)/1 var(--mono);color:#8a8696; }
 
 .proj-section-head { display:flex;align-items:center;gap:22px;margin:24px 0 0;font:400 var(--t13)/1 var(--mono);letter-spacing:.12em;color:#cfc8bc; }
 .proj-section-head small { font-size:var(--t9);letter-spacing:.4em;color:#6f6c7a; }
 .proj-section-head:after { content:'';flex:1;height:1px;background:linear-gradient(90deg,#ffffff1c,transparent); }
 
 /* Recent works: one screen each, the capture leaning toward the pointer. */
-.work { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:clamp(36px,6vw,96px);padding:clamp(56px,10vh,110px) 0; }
+.work { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:clamp(36px,6vw,96px);padding:clamp(56px,calc(var(--vh, 1vh) * 10),110px) 0; }
 .work.is-flip { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
 .work.is-flip .work-frame { order:2; }
 .work-frame { --rx:0deg;--ry:0deg;position:relative;display:block;perspective:1400px;color:inherit; }
@@ -123,7 +123,7 @@ html:has(body.theme-project),body.theme-project { overscroll-behavior-y:none; }
 .proj-hero-copy,.work-copy,.work-caption,.proj-section-head,.archive-list { text-shadow:0 0 6px rgba(11,13,22,.95),0 0 16px rgba(11,13,22,.9),0 0 34px rgba(11,13,22,.75); }
 .work-copy,.proj-archive .archive-list { position:relative; }
 @media(max-width:760px) {
-  .proj-hero { height:calc(100svh - 76px); }
+  .proj-hero { height:calc(calc(var(--vh, 1svh) * 100) - 76px); }
   .proj-hero-copy { right:0;top:auto;bottom:56px;transform:none; }
   .code-field { -webkit-mask-image:linear-gradient(transparent 0,transparent 60px,#000 140px);mask-image:linear-gradient(transparent 0,transparent 60px,#000 140px); }
   .proj-scroll { display:none; }
@@ -131,8 +131,8 @@ html:has(body.theme-project),body.theme-project { overscroll-behavior-y:none; }
 
 /* Portrait is composed for a thumb and one column, independently of desktop. */
 @media(max-width:759px) {
-  .proj-hero { height:auto;min-height:calc(100svh - 76px);padding:0;display:flex;align-items:flex-end; }
-  .proj-hero-copy { position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;max-width:none;padding:clamp(320px,46svh,430px) 0 max(42px,env(safe-area-inset-bottom)); }
+  .proj-hero { height:auto;min-height:calc(calc(var(--vh, 1svh) * 100) - 76px);padding:0;display:flex;align-items:flex-end; }
+  .proj-hero-copy { position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;max-width:none;padding:clamp(320px,calc(var(--vh, 1svh) * 46),430px) 0 max(42px,env(safe-area-inset-bottom)); }
   .proj-hero h1 { font-size:clamp(32px,10vw,54px);white-space:normal;line-height:1.12;margin:12px 0 10px; }
   .proj-slogan { font-size:clamp(var(--t13),3.8vw,18px);white-space:normal;line-height:1.6; }
   .proj-lede { font-size:var(--t14);letter-spacing:.08em;max-width:26em;margin-top:10px; }
