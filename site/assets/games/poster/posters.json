@@ -1,0 +1,272 @@
+{
+ "9upper": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85e5a",
+  "ambient": "#1c2425",
+  "digest": "6a0164f4cb5b"
+ },
+ "avalon": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85a5d",
+  "ambient": "#172323",
+  "digest": "dd3f309fc569"
+ },
+ "catwar3": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#5ad5d8",
+  "ambient": "#281d2c",
+  "digest": "b68ee365dd54"
+ },
+ "cheesethief": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#5ad8d0",
+  "ambient": "#142c2c",
+  "digest": "3db100e65196"
+ },
+ "coerceo": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#5ad89b",
+  "ambient": "#182a29",
+  "digest": "7153f7e1e804"
+ },
+ "coup": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85a5d",
+  "ambient": "#341f1e",
+  "digest": "cf10bd4ee905"
+ },
+ "dnup": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#cdf553",
+  "ambient": "#20271b",
+  "digest": "d8154f92ef2c"
+ },
+ "flip7": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#f7a55c",
+  "ambient": "#2a231c",
+  "digest": "c6e4ffa0676b"
+ },
+ "haini": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#ef624f",
+  "ambient": "#2e2923",
+  "digest": "763aadbe831d"
+ },
+ "infinitygauntlet": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#f0ba42",
+  "ambient": "#241429",
+  "digest": "2489ead2a626"
+ },
+ "loveletter": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 972,
+  "h": 1619,
+  "accent": "#d85a5e",
+  "ambient": "#1d2628",
+  "digest": "5d24c6d69090"
+ },
+ "ludo": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d8645a",
+  "ambient": "#15272a",
+  "digest": "bb0b6bc4e097"
+ },
+ "magicalathlete": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#f2c94c",
+  "ambient": "#1c292e",
+  "digest": "85ffd93f6280"
+ },
+ "mascarade": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85a73",
+  "ambient": "#2f1b26",
+  "digest": "da67a8e160ca"
+ },
+ "memewar": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#e76b4b",
+  "ambient": "#1e2828",
+  "digest": "341d918e5b92"
+ },
+ "mogelmotte": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#b993e6",
+  "ambient": "#2d2129",
+  "digest": "333b498f3052"
+ },
+ "orangutan": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#e77a4b",
+  "ambient": "#332e1f",
+  "digest": "f713e381b7c7"
+ },
+ "quest": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#5aafd8",
+  "ambient": "#152428",
+  "digest": "12f729658940"
+ },
+ "quoridorpac": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#f5c53d",
+  "ambient": "#182b2e",
+  "digest": "21d6141f6152"
+ },
+ "roachroyal": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85a5e",
+  "ambient": "#172b26",
+  "digest": "b6856f503168"
+ },
+ "saboteur": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#deb054",
+  "ambient": "#1d2824",
+  "digest": "a89c77100d02"
+ },
+ "sanguosha": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d8685a",
+  "ambient": "#172623",
+  "digest": "648fea18b4a1"
+ },
+ "sanguoshadoudizhu": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85e5a",
+  "ambient": "#341617",
+  "digest": "b0c69036501d"
+ },
+ "sanguoshaduijue": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d8635a",
+  "ambient": "#202826",
+  "digest": "dfeda64553ec"
+ },
+ "shenmadongxi": {
+  "edition": "chinese-titles-v2",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85a5d",
+  "ambient": "#142828",
+  "digest": "8a37947d9fc7"
+ },
+ "steps": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1619,
+  "accent": "#b1d85a",
+  "ambient": "#152a28",
+  "digest": "ae4bc24de1e6"
+ },
+ "tickettoride": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#dcb46a",
+  "ambient": "#19272c",
+  "digest": "5687ebd484ef"
+ },
+ "unonomercy": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d8625a",
+  "ambient": "#232927",
+  "digest": "f01b4703ba71"
+ },
+ "werewolf": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d85a5b",
+  "ambient": "#1c2426",
+  "digest": "41e3160c1a8c"
+ },
+ "wingspan": {
+  "edition": "editorial-v3",
+  "small": 600,
+  "w": 971,
+  "h": 1620,
+  "accent": "#d8c35a",
+  "ambient": "#1f312e",
+  "digest": "8266f7c0e6ad"
+ }
+}
