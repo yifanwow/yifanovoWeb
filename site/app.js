@@ -273,7 +273,8 @@ function openQrSheet(qr) {
   qrSheet = document.createElement('div'); qrSheet.className = 'qr-sheet';
   qrSheet.setAttribute('role', 'dialog'); qrSheet.setAttribute('aria-label', '微信公众号二维码');
   qrSheet.innerHTML = `<div class="qr-card">${qr.innerHTML}</div>`;
-  document.body.append(qrSheet); requestAnimationFrame(() => qrSheet?.classList.add('is-on'));
+  // inside the index when that is open: it is on the top layer, over anything put in the page
+  (siteIndex.open ? siteIndex : document.body).append(qrSheet); requestAnimationFrame(() => qrSheet?.classList.add('is-on'));
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('.wechat button');
