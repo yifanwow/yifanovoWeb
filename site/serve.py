@@ -33,6 +33,19 @@ import board_server  # noqa: E402
 BOARD = None  # set in main
 LIVE = os.environ.get('NOTES_LIVE', 'http://192.168.1.19:1737')  # the live site, in the house
 LIVE_PIN = ''  # its PIN, only when it could be read
+
+
+def live_pin():
+    """The live board's PIN (its board.env on the NAS), into memory only. Tried again while there is none, so allowing
+    this process to read the share, or mounting it, is enough. Gives why not when it can't be read."""
+    global LIVE_PIN
+    if not LIVE_PIN:
+        try:
+            lines = Path('/Volumes/docker/myapp/yifanovo_web/board.env').read_text().splitlines()
+            LIVE_PIN = next((l.split('=', 1)[1].strip() for l in lines if l.startswith('BOARD_PIN=')), '')
+        except OSError as error:
+            return error.strerror or 'unreadable'
+    return '' if LIVE_PIN else 'no BOARD_PIN in it'
 LOCK = threading.Lock()
 MAX_UPLOAD = 80 * 1024 * 1024
 FIELDS = {'title', 'from', 'note', 'kind', 'photos', 'size', 'side', 'crop', 'cycle', 'focus'}
@@ -65,7 +78,7 @@ class Handler(SimpleHTTPRequestHandler):
             if before and not before.isdigit():
                 return self.reply(400, {'error': 'before'})
             if q.get('from') == 'live':
-                if LIVE_PIN:
+                if not live_pin():
                     return self.reply(*live_notes('/list', {'pin': LIVE_PIN, 'before': int(before) if before else None}))
                 return self.reply(*live_notes(f'/{before}' if before else ''))
             return self.reply(200, BOARD.notes.view(int(before) if before else None, own=True))
@@ -122,8 +135,9 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError('act')
                 if data.get('from') != 'live':
                     return self.reply(*board_server.keep_notes(BOARD.notes, act, data))
-                if not LIVE_PIN:
-                    return self.reply(502, {'error': 'no pin'})
+                why = live_pin()
+                if why:
+                    return self.reply(502, {'error': 'no pin', 'why': why})
                 return self.reply(*live_notes(f'/{act}', {**{k: v for k, v in data.items() if k not in {'act', 'from'}}, 'pin': LIVE_PIN}))
             with LOCK:
                 if url.path == '/admin/api/collection':
@@ -338,12 +352,9 @@ if __name__ == '__main__':
     except (OSError, IndexError):  # share not mounted, or this process may not read it (macOS privacy)
         token = ''
     # The same PIN as the live board (its board.env on the NAS), so there is one to remember; 2468 without the share.
-    pin = os.environ.get('BOARD_PIN', '')
-    try:
-        pin = pin or next(l.split('=', 1)[1].strip() for l in Path('/Volumes/docker/myapp/yifanovo_web/board.env').read_text().splitlines() if l.startswith('BOARD_PIN='))
-    except (OSError, StopIteration):
-        pass
-    LIVE_PIN = pin
+    LIVE_PIN = os.environ.get('BOARD_PIN', '')
+    no_pin, pin = live_pin(), LIVE_PIN
+    pin_from = f'2468 (board.env: {no_pin})' if no_pin else 'the one in board.env'
     BOARD = board_server.Board('http://192.168.1.19:8123', token, '0d67dc5030e27a55228be364cd87cfed',
                                pin or '2468', ROOT.parent / 'board' / '.local-game.json',
                                dry=not args.board_live, pets_path=ROOT.parent / 'board' / '.local-pets.json',
@@ -351,7 +362,7 @@ if __name__ == '__main__':
     ThreadingHTTPServer.request_queue_size = 128  # a page asks for many photos at once; the default 5 drops some
     server = ThreadingHTTPServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT)))
     print(f'Local: http://localhost:{args.port}  ·  admin: http://localhost:{args.port}/admin and /admin/games', flush=True)
-    print(f'Board: {"LIVE, sends to the living room" if not BOARD.dry else "dry (shows what it would send)"}  ·  PIN: the live board\'s (board.env), or 2468', flush=True)
+    print(f'Board: {"LIVE, sends to the living room" if not BOARD.dry else "dry (shows what it would send)"}  ·  PIN: {pin_from}', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

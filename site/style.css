@@ -353,6 +353,13 @@ dialog::backdrop { background: rgba(8,10,18,.72); backdrop-filter: blur(8px); }
 .index-list>a[aria-current=page] small { color:#efe1c8; }
 .index-list>span.is-soon b { color:#77737f; }
 .index-list>span.is-soon em { color:#6c6977; }
+/* the pages under 项目 and 家居: a quieter line of their own, under the name they belong to */
+.index-list>a:has(+.index-sub) { border-bottom-color:transparent;padding-bottom:4px; }
+.index-list>a:has(+.index-sub):after { display:none; }
+.index-sub { display:flex;flex-wrap:wrap;gap:0 34px;padding:0 0 clamp(4px,calc(var(--vh, 1vh) * 1.1),12px) 86px;border-bottom:1px solid #ffffff0f; }
+.index-sub a { display:inline-flex;align-items:baseline;gap:6px;padding:8px 0;font:400 var(--t14)/1.5 var(--serif);letter-spacing:.16em;color:#a39d94;transition:color .3s; }
+.index-sub a span { font-size:.8em;color:#77737f; }
+.index-sub a:hover,.index-sub a:focus-visible,.index-sub a[aria-current=page] { color:#f6e6c8; }
 #site-index[open] .index-list>* { animation:index-row 1s cubic-bezier(.16,1,.3,1) calc(80ms + var(--k)*55ms) both; }
 @keyframes index-row { from { opacity:0;transform:translateY(18px);filter:blur(6px); } }
 .index-foot { display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;border-top:1px solid #ffffff14;font:400 var(--t11)/1.6 var(--serif);letter-spacing:.2em;color:#77737f; }
@@ -360,6 +367,8 @@ dialog::backdrop { background: rgba(8,10,18,.72); backdrop-filter: blur(8px); }
   #site-index { padding:20px 22px; }
   .index-list>a,.index-list>span { grid-template-columns:34px auto 1fr;gap:14px; }
   .index-list em { display:none; }
+  .index-sub { padding-left:48px;gap:0 30px; }
+  .index-sub a { padding:9px 0; }
   .index-foot { flex-direction:column;align-items:flex-start; }
   .site-footer .social-links { margin-left:0;gap:2px 16px; }
   .site-footer .wechat-qr { left:0;right:auto; }
@@ -378,7 +387,10 @@ dialog::backdrop { background: rgba(8,10,18,.72); backdrop-filter: blur(8px); }
   .site-footer .social-links a,.site-footer .wechat button { min-height:44px;align-items:center; }
   #site-index { max-height:100dvh;padding-bottom:max(24px,env(safe-area-inset-bottom)); }
   #site-index .index-top,#site-index .index-foot { flex-shrink:0; }
-  #site-index .index-list { flex-shrink:0;padding:20px 0; }
+  #site-index { overflow-y:auto;overscroll-behavior:contain; } /* a short screen scrolls instead of squeezing the list into the rows around it */
+  #site-index .index-list { flex:1 0 auto;padding:10px 0 14px; }
+  #site-index .index-list>a,#site-index .index-list>span { padding-block:clamp(9px,calc(var(--vh, 1vh) * 1.7),18px); }
+  #site-index .index-list>a:has(+.index-sub) { padding-bottom:0; }
   #site-index .dialog-close { min-height:44px;min-width:44px; }
 }
 /* Phones: the WeChat QR opens centred near the bottom of the screen instead of hanging off the button (it could

@@ -187,7 +187,7 @@ function render() {
   if (page === 'home' && title) document.title = room ? title : `${title} · ${data.collection.en}`;
   else document.title = title ? `${title} · 叙己 Yifanovo` : '叙己 Yifanovo';
   document.querySelectorAll('#site-index .index-list a').forEach(link => {
-    const here = link.pathname === location.pathname || (link.pathname !== '/' && location.pathname.startsWith(link.pathname + '/'));
+    const here = link.origin === location.origin && (link.pathname === location.pathname || (link.pathname !== '/' && location.pathname.startsWith(link.pathname + '/')));
     if (here) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   });
   document.querySelectorAll('.site-header nav a').forEach(link => {

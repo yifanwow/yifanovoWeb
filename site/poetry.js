@@ -568,9 +568,13 @@ function mountDateFocus(root, poems) {
 }
 
 export function poetryReading(work, poems, { markdown }) {
-  const index=poems.findIndex(p=>p.id===work.id), previous=poems[index-1], next=poems[index+1];
-  const adjacent=p=>p?`<a href="/poetry/${p.id}" aria-label="${dated(p.date)}"><time datetime="${p.date}">${dated(p.date)}</time></a>`:'<span></span>';
-  return `<article class="poetry-reader"><a href="/poetry" data-archive-return class="poetry-back" aria-label="返回诗集">←</a><header class="poem-heading"><h1><time datetime="${work.date}">${dated(work.date)}</time></h1></header><div class="poem-prose">${markdown(work.body)}</div><nav class="poem-neighbours" aria-label="相邻诗歌">${adjacent(previous)}${adjacent(next)}</nav></article>`;
+  // The list runs newest first; here the earlier poem is always on the left and the later one on the right.
+  const index=poems.findIndex(p=>p.id===work.id), earlier=poems[index+1], later=poems[index-1];
+  const adjacent=(p,which)=>p?`<a href="/poetry/${p.id}" aria-label="${which}：${dated(p.date)}"><time datetime="${p.date}">${dated(p.date)}</time></a>`:'<span></span>';
+  const neighbours=(place,label)=>`<nav class="poem-neighbours${place}" aria-label="${label}">${adjacent(earlier,'更早的一首')}${adjacent(later,'更晚的一首')}</nav>`;
+  // The poem signs off with its date, right after the last line; pictures and their captions come after that.
+  const picture=work.body.search(/!\[|<img\b/i), verse=picture<0?work.body:work.body.slice(0,picture), pictures=picture<0?'':work.body.slice(picture);
+  return `<article class="poetry-reader"><a href="/poetry" data-archive-return class="poetry-back" aria-label="返回诗集">←</a>${neighbours(' is-top','相邻诗歌')}<header class="poem-heading"><h1><time datetime="${work.date}">${dated(work.date)}</time></h1></header><div class="poem-prose">${markdown(verse)}<p class="poem-signed"><time datetime="${work.date}">${dated(work.date)}</time></p>${pictures?markdown(pictures):''}</div>${neighbours('','相邻诗歌，页尾')}</article>`;
 }
 
 // Rain-night mist, painted once per size with fine noise mixed in. The noise dithers the gradients:
@@ -630,7 +634,7 @@ export function mountPoetry(root, { poems, navigate }) {
     const index=poems.findIndex(p=>location.pathname.endsWith('/'+p.id));
     on(window,'keydown',event=>{
       if(event.metaKey||event.ctrlKey||event.altKey||event.repeat||document.querySelector('dialog[open]')||event.target.closest('input,textarea,select,button,a,[contenteditable=true]'))return;
-      const poem=event.key==='ArrowRight'?poems[index+1]:event.key==='ArrowLeft'?poems[index-1]:null;
+      const poem=event.key==='ArrowRight'?poems[index-1]:event.key==='ArrowLeft'?poems[index+1]:null;
       if(poem){event.preventDefault();navigate('/poetry/'+poem.id);}
     });
   }
