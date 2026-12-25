@@ -24,6 +24,8 @@ site/game-art/
 # The local preview keeps its test game here.
 board/.local-game.json
 board/.local-pets.json
+board/.local-notes.json
+board/.local-notes-pages/
 
 # The full Noto Serif SC (25 MB, OFL), which build_font.py cuts the site's font from. From github.com/google/fonts, ofl/notoserifsc.
 site/font-src/

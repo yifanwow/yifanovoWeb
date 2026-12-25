@@ -5,6 +5,7 @@ import { projectLanding, mountProject } from './project.js';
 import { collectionPage, mountCollection } from './collection.js';
 import { boardPage, mountBoard } from './board.js';
 import { gamesPage, mountGames } from './games.js';
+import { guestbookPage, mountGuestbook } from './guestbook.js';
 mountAmbient(document.body);
 const main = document.querySelector('main');
 const dialog = document.querySelector('#photo-dialog');
@@ -21,6 +22,7 @@ let disposeProject = null;
 let disposeCollection = null;
 let disposeBoard = null;
 let disposeGames = null;
+let disposeGuestbook = null;
 let currentPhoto = 0;
 const siteIndex = document.querySelector('#site-index');
 const indexTrigger = document.querySelector('#index-trigger');
@@ -143,11 +145,12 @@ function render() {
   if (disposeCollection) { disposeCollection(); disposeCollection = null; }
   if (disposeBoard) { disposeBoard(); disposeBoard = null; }
   if (disposeGames) { disposeGames(); disposeGames = null; }
+  if (disposeGuestbook) { disposeGuestbook(); disposeGuestbook = null; }
   if (dialog.open) dialog.close();
   document.querySelectorAll('#site-index, #outside-panel').forEach(d => { if (d.open) d.close(); });
   const parts = location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
   const page = parts[0] || 'index'; // '/' is the homepage; '/home' is the 家居 collection
-  const room = page === 'home' && parts.length === 2 && ['collection', 'games', 'board'].includes(parts[1]) ? parts[1] : '';
+  const room = page === 'home' && parts.length === 2 && ['collection', 'games', 'board', 'guestbook'].includes(parts[1]) ? parts[1] : '';
   document.body.className = `theme-${page}${parts.length === 2 && !room ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}${room === 'games' ? ' is-games' : room === 'board' ? ' is-games is-board' : ''}`;
   let title = '';
   let html;
@@ -155,6 +158,10 @@ function render() {
   else if (room === 'board') {
     html = boardPage(data.collection.name, data.collection.games.items);
     title = '公示牌 · 饭饭卢浮宫';
+  }
+  else if (room === 'guestbook') {
+    html = guestbookPage(data.collection);
+    title = '留言板 · 饭饭卢浮宫';
   }
   else if (room === 'games') {
     html = gamesPage(data.collection);
@@ -192,6 +199,7 @@ function render() {
   if (page === 'index') disposeHome = mountHome(main);
   if (page === 'project') disposeProject = mountProject(main, data);
   if (room === 'games') disposeGames = mountGames(main);
+  if (room === 'guestbook') disposeGuestbook = mountGuestbook(main);
   if (page === 'home' && (parts.length === 1 || room === 'collection')) disposeCollection = mountCollection(main);
   if (page === 'home' && (parts.length === 1 || room === 'board')) disposeBoard = mountBoard(main);
 }

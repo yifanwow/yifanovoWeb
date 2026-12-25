@@ -15,7 +15,7 @@ OUT.mkdir()
 # the 影音 slide's clip, music and still (cut from a commercial film) are published, as the site's owner decided.
 # They stay out of git (.gitignore), so the public repository does not carry them.
 PRIVATE = set()
-FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'gallery-pack.js', 'devices3d.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'vh.js', 'devices.js', 'content.json', 'collection.json']
+FILES = ['index.html', 'style.css', 'poetry.css', 'home.css', 'project.css', 'collection.css', 'app.js', 'poetry.js', 'home.js', 'project.js', 'collection.js', 'board.js', 'board.css', 'games.js', 'games.css', 'guestbook.js', 'guestbook.css', 'gallery-pack.js', 'devices3d.js', 'ambient.js', 'space.js', 'apartment.js', 'home-art.js', 'viewport.js', 'vh.js', 'devices.js', 'content.json', 'collection.json']
 for name in FILES:
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)
@@ -47,7 +47,7 @@ LINK = re.compile(r'((?:href|src)="/[\w-]+\.(?:css|js))"')
 (OUT / 'index.html').write_text(LINK.sub(lambda m: f'{m[1]}?v={VERSION}"', (OUT / 'index.html').read_text()))
 
 data = json.loads((ROOT / 'content.json').read_text())
-routes = ['home', 'home/collection', 'home/games', 'poetry', 'article', 'project', 'photos']
+routes = ['home', 'home/collection', 'home/games', 'home/guestbook', 'poetry', 'article', 'project', 'photos']
 routes += ['poetry/' + p['id'] for p in data['poems']]
 routes += ['article/' + p['id'] for p in data['articles']]
 # What search engines and shared links see before any script runs: each 家居 page its own short title (a shared card
@@ -70,6 +70,7 @@ META = {
     'home': (f'{NAME} · {EN}', home_desc),
     'home/collection': (f'收藏 · {NAME}', f'{other}的收藏架：{about(pieces)}件手办、玩偶和小物件。慢慢逛，点开能看大图和它们的来处。'),
     'home/games': (f'桌游 · {NAME}', f'今晚玩什么？{other}的桌游柜里有 {about(games)}盒，先抽一张再说。每一盒都写了怎么玩、几个人、要多久、烧不烧脑。'),
+    'home/guestbook': (f'留言板 · {NAME}', f'{other}的留言板。路过的话，留句话吧，不用登录，署名随意。'),
 }
 esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
 base = (OUT / 'index.html').read_text()
@@ -97,7 +98,7 @@ def page_for(route):
     html = base.replace('<title>叙己 Yifanovo</title>', head, 1)
     html = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', html, count=1)
     pre = (f'<div class="loading prerender"><h1>{esc(NAME)}</h1><p>{esc(ALIAS)} · {esc(EN)}</p><p>{esc(desc)}</p>'
-           f'<p><a href="/home">{esc(NAME)}</a> · <a href="/home/collection">收藏</a> · <a href="/home/games">桌游</a></p></div>')
+           f'<p><a href="/home">{esc(NAME)}</a> · <a href="/home/collection">收藏</a> · <a href="/home/games">桌游</a> · <a href="/home/guestbook">留言板</a></p></div>')
     # apps that read no og: tags take the first large picture in the page for the card
     html = html.replace('<body>', f'<body>\n    <img class="share-cover" src="/assets/share-home.jpg" width="640" height="640" alt="" aria-hidden="true" fetchpriority="low" style="position:absolute;left:-9999px;top:0">', 1)
     return html.replace('<p class="loading">正在翻开这一页…</p>', pre, 1)
@@ -112,7 +113,7 @@ shutil.copy2(OUT / 'index.html', OUT / '404.html')
 (OUT / 'robots.txt').write_text(f'User-agent: *\nDisallow: /admin\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n')
 from datetime import date
 today = date.today().isoformat()
-urls = [('', '1.0'), ('home', '0.9'), ('home/collection', '0.8'), ('home/games', '0.8')] + [(r, '0.5') for r in routes if r not in META]
+urls = [('', '1.0'), ('home', '0.9'), ('home/collection', '0.8'), ('home/games', '0.8'), ('home/guestbook', '0.6')] + [(r, '0.5') for r in routes if r not in META]
 (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + ''.join(f'  <url><loc>{SITE}/{r}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>\n' for r, p in urls) + '</urlset>\n')
 print(f'Exported homepage and {len(routes)} routes to {OUT} (version {VERSION})')

@@ -86,6 +86,18 @@
   "IMG_9563",
   "IMG_7813"
  ],
+ "guestbook": {
+  "cn": "留言板",
+  "en": "Guestbook",
+  "slogan": [
+   "LEAVE",
+   "A",
+   "NOTE."
+  ],
+  "kicker": "路过的话，留句话吧。",
+  "go": "写一句",
+  "placeholder": "写点什么……"
+ },
  "about": {
   "cn": "欢迎来到我的家",
   "en": "About the Home",

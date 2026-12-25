@@ -11,6 +11,12 @@ The Home Assistant token stays here: the browser never sees it.
   POST /api/board/send   {"pin", "rows", "game"?}         -> {"ok": true, "rows"}   rows go to the board; game is kept
   GET  /api/board/pets   {"total", "today", "days": {"YYYY-MM-DD": n}}   how many times 买米 has been petted, by everyone
   POST /api/board/pets   {"n": 1-30}                      -> the same, after adding n (the 家居 page sends taps in batches)
+  GET  /api/board/notes  {"notes": [{"id", "text", "name", "at"}], "total", "more"}   留言板, newest first; /notes/<id>: those before it
+  POST /api/board/notes  {"text", "name"?}                -> {"note"}   anyone may leave one, no login; the date is the server's
+  POST /api/board/notes/remove   {"pin", "id", "undo"?}   -> {"ok": true}   takes one off the page (it stays in the file)
+  POST /api/board/notes/edit     {"pin", "id", "text", "name"}        -> {"note"}   (the visitor's own words stay in the file, "was")
+  POST /api/board/notes/move     {"pin", "id", "above" or "below": id}  -> {"ok": true}   puts it next to another one
+  POST /api/board/notes/list     {"pin", "before"?}       -> as GET, with what only the owner sees: "check", "page", "left"
 
 Runs on the NAS beside the site (nginx sends /api/board to it), configured by environment:
   HA_URL (http://192.168.1.19:8123)  HA_TOKEN or HA_TOKEN_FILE  BOARD_DEVICE (HA device id)  BOARD_PIN
@@ -31,6 +37,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 
 ROWS, COLS = 3, 15
 # Codes the Note can show: blank, A-Z, digits, the punctuation it has, its heart (62) and the colour tiles (63-71).
@@ -41,6 +48,15 @@ FAIL_LIMIT, FAIL_WINDOW = 8, 15 * 60  # wrong PINs from one address before it ha
 FAIL_ALL = 40  # and from everyone together (addresses can be made up): then sending waits for everyone
 PET_BATCH = 30  # taps one request may add
 PET_LIMIT, PET_WINDOW = 300, 60  # taps from one address in a minute: more is someone's script, not a hand
+
+NOTE_LEN, NAME_LEN, NOTE_LINES, NOTE_PAGE = 300, 20, 12, 30
+NOTE_LIMIT, NOTE_WINDOW = 12, 10 * 60  # notes from one address in ten minutes (guests here share one address)
+NOTE_ALL, NOTE_ALL_WINDOW = 60, 60 * 60  # and from everyone in an hour, whatever addresses they claim
+NOTE_MAX = 10000  # kept in all, so nobody can fill the disk
+OWN_LEN, OWN_NAME, OWN_LINES = 2000, 40, 60  # the owner may keep longer ones: those copied from the paper book at home
+
+
+PAPER_DATE = re.compile(r'20\d\d(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?')
 
 
 def blank():
@@ -84,8 +100,142 @@ class Pets:
             return n
 
 
+MARKS = '[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff]'
+
+
+def tidy(text, limit, lines=1):
+    """Words from a visitor, made safe to show: no control or direction-changing characters, no towers of accents, no
+    long gaps. The page still escapes them. Raises ValueError when nothing is left, or too much."""
+    if not isinstance(text, str):
+        raise ValueError('text')
+    text = unicodedata.normalize('NFC', text.replace('\r\n', '\n').encode('utf-8', 'ignore').decode())
+    text = ''.join(c for c in text if c == '\n' or c == '\u200d' or unicodedata.category(c) not in {'Cc', 'Cf', 'Co', 'Cn'})
+    text = re.sub(f'({MARKS}{{3}}){MARKS}+', r'\1', text)
+    rows = re.sub(r'\n{3,}', '\n\n', '\n'.join(r.rstrip() for r in text.split('\n')).strip()).split('\n')
+    text = '\n'.join(rows[:lines - 1] + [' '.join(r for r in rows[lines - 1:] if r)]).strip()
+    if len(text) > limit:
+        raise ValueError('too long')
+    return text if any(unicodedata.category(c)[0] in 'LNPS' for c in text) else ''
+
+
+class Notes:
+    """The 留言板: notes left by visitors, kept in a file in the page's order, the bottom one first: a new one goes on top,
+    and the owner may move them. No address is written down.
+    Those copied from the paper book at home have the date written there as "at" (YYYY, YYYY-MM or YYYY-MM-DD, no time),
+    "page" (the book's) and, until the owner has looked, "check": what could not be read for sure."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.lock = threading.Lock()
+        self.recent = []  # (when, who), only in memory
+        self.notes = []
+        try:
+            self.notes = json.loads(self.path.read_text(encoding='utf-8'))['notes']
+        except FileNotFoundError:
+            pass
+        except (ValueError, KeyError, TypeError):  # never write over notes that could not be read
+            self.path.replace(self.path.with_name(f'{self.path.stem}.broken-{int(time.time())}.json'))
+
+    def save(self, notes):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix('.tmp')
+        tmp.write_text(json.dumps({'notes': notes}, ensure_ascii=False, indent=1), encoding='utf-8')
+        tmp.replace(self.path)
+        self.notes = notes
+
+    @staticmethod
+    def public(note):
+        return {k: note[k] for k in ('id', 'text', 'name', 'at')}
+
+    @staticmethod
+    def own(note):
+        return {k: note[k] for k in ('id', 'text', 'name', 'at', 'check', 'page') if k in note}
+
+    def view(self, before=None, own=False):
+        shown = [n for n in self.notes if not n.get('gone')]
+        older = shown
+        if before is not None:  # those under that note, wherever it has been moved to
+            at = next((k for k, n in enumerate(self.notes) if n['id'] == before), 0)
+            older = [n for n in self.notes[:at] if not n.get('gone')]
+        return {'notes': [(self.own if own else self.public)(n) for n in reversed(older[-NOTE_PAGE:])], 'total': len(shown),
+                'more': len(older) > NOTE_PAGE, **({'left': sum('check' in n for n in shown)} if own else {})}
+
+    def add(self, text, name, who):
+        """Keeps a note; returns it, or None when this address (or everyone) has left too many for now."""
+        with self.lock:
+            now = time.time()
+            for n in self.notes:  # the same note sent twice (a second tap, a retry): the one already there
+                if now - n.get('t', 0) < NOTE_WINDOW and n['text'] == text and n['name'] == name and not n.get('gone'):
+                    return self.public(n)
+            self.recent = [(t, w) for t, w in self.recent if now - t < NOTE_ALL_WINDOW]
+            mine = sum(w == who and now - t < NOTE_WINDOW for t, w in self.recent)
+            if mine >= NOTE_LIMIT or len(self.recent) >= NOTE_ALL or len(self.notes) >= NOTE_MAX:
+                return None
+            note = {'id': max((n['id'] for n in self.notes), default=0) + 1, 'text': text, 'name': name,
+                    'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now)), 't': int(now)}
+            self.save(self.notes + [note])
+            self.recent.append((now, who))
+            return self.public(note)
+
+    def remove(self, note_id, undo=False):
+        with self.lock:
+            if not any(n['id'] == note_id for n in self.notes):
+                return False
+            self.save([{**{k: v for k, v in n.items() if k != 'gone'}, **({} if undo else {'gone': True})} if n['id'] == note_id else n
+                       for n in self.notes])
+            return True
+
+    def edit(self, note_id, text, name, at=None):
+        with self.lock:
+            old = next((n for n in self.notes if n['id'] == note_id), None)
+            if not old:
+                return None
+            note = {**{k: v for k, v in old.items() if k != 'check'}, 'text': text, 'name': name}
+            if PAPER_DATE.fullmatch(old['at']):  # from the paper book: a misread date can be put right too
+                note['at'] = at or old['at']
+            elif (text, name) != (old['text'], old['name']):
+                note['was'] = old.get('was') or {'text': old['text'], 'name': old['name']}
+            self.save([note if n is old else n for n in self.notes])
+            return self.own(note)
+
+    def move(self, note_id, above=None, below=None):
+        """Puts a note right above (or below) another on the page."""
+        with self.lock:
+            note = next((n for n in self.notes if n['id'] == note_id), None)
+            rest = [n for n in self.notes if n is not note]
+            to = next((k for k, n in enumerate(rest) if n['id'] == (below if above is None else above)), None)
+            if not note or to is None:
+                return False
+            to += above is not None
+            self.save(rest[:to] + [note] + rest[to:])
+            return True
+
+
+def keep_notes(notes, act, data):
+    """One of the owner's changes to the notes (the caller has checked who asks): (status, json body)."""
+    missing = (404, {'error': 'no such note'})
+    if act == 'list':
+        before = data.get('before')
+        return 200, notes.view(before if type(before) is int else None, own=True)
+    if act == 'remove':
+        return (200, {'ok': True}) if notes.remove(data.get('id'), data.get('undo') is True) else missing
+    if act == 'move':
+        return (200, {'ok': True}) if notes.move(data.get('id'), data.get('above'), data.get('below')) else missing
+    try:
+        text, name = tidy(data.get('text'), OWN_LEN, OWN_LINES), tidy(data.get('name') or '', OWN_NAME)
+    except ValueError as error:
+        return 400, {'error': 'too long' if str(error) == 'too long' else 'bad note'}
+    if not text:
+        return 400, {'error': 'empty'}
+    at = data.get('at') or None
+    if at is not None and not (isinstance(at, str) and PAPER_DATE.fullmatch(at)):
+        return 400, {'error': 'bad date'}
+    note = notes.edit(data.get('id'), text, name, at)
+    return (200, {'note': note}) if note else missing
+
+
 class Board:
-    def __init__(self, ha_url, token, device, pin, state_path, sensor='sensor.vestaboard_message', dry=False, origins=(), pets_path=None):
+    def __init__(self, ha_url, token, device, pin, state_path, sensor='sensor.vestaboard_message', dry=False, origins=(), pets_path=None, notes_path=None):
         self.ha_url, self.token, self.device, self.pin = ha_url.rstrip('/'), token, device, str(pin or '')
         self.sensor, self.dry = sensor, dry
         self.state_path = Path(state_path)
@@ -96,6 +246,7 @@ class Board:
         self.origins = {o.strip().lower() for o in origins if o.strip()}
         self.last_send = 0.0
         self.pets = Pets(pets_path or self.state_path.with_name('pets.json'))
+        self.notes = Notes(notes_path or self.state_path.with_name('notes.json'))
 
     # ---- Home Assistant ----
     def ha(self, method, path, body=None):
@@ -211,6 +362,9 @@ def respond(board, method, path, headers, body, who):
                 return 200, board.game()
             if path == '/api/board/pets':
                 return 200, board.pets.view()
+            notes = re.fullmatch(r'/api/board/notes(?:/(\d{1,9}))?', path)
+            if notes:
+                return 200, board.notes.view(int(notes[1]) if notes[1] else None)
         except Exception:
             return 502, {'error': 'board unavailable'}
         return 404, {'error': 'not found'}
@@ -228,7 +382,26 @@ def respond(board, method, path, headers, body, who):
             return 400, {'error': f'n: 1 to {PET_BATCH}'}
         took = board.pets.add(n, who)
         return (200 if took else 429), {**board.pets.view(), 'took': took}
-    if path not in {'/api/board/pin', '/api/board/send'}:
+    if path == '/api/board/notes':
+        # only the 留言板 page (X-Note, and any Origin is this site)
+        if headers.get('X-Note') != '1' or (origin and origin not in hosts):
+            return 403, {'error': 'forbidden'}
+        try:
+            data = json.loads(body or b'{}')
+            if data.get('site'):  # a field no person sees: whoever filled it in is a script, and is told all went well
+                return 200, {'note': None}
+            text, name = tidy(data.get('text'), NOTE_LEN, NOTE_LINES), tidy(data.get('name') or '', NAME_LEN)
+        except (ValueError, AttributeError) as error:
+            return 400, {'error': 'too long' if str(error) == 'too long' else 'bad note'}
+        if not text:
+            return 400, {'error': 'empty'}
+        try:
+            note = board.notes.add(text, name, who)
+        except OSError:
+            return 502, {'error': 'could not keep it'}
+        return (200, {'note': note}) if note else (429, {'error': 'too many notes, wait a while'})
+    keep = re.fullmatch(r'/api/board/notes/(remove|edit|move|list)', path)
+    if not keep and path not in {'/api/board/pin', '/api/board/send'}:
         return 404, {'error': 'not found'}
     # Only the board page: it sends X-Board (a page elsewhere cannot without a permission this server never gives),
     # and any Origin it sends is this site.
@@ -246,6 +419,11 @@ def respond(board, method, path, headers, body, who):
         return 403, {'error': 'wrong pin'}
     if path == '/api/board/pin':
         return 200, {'ok': True}
+    if keep:
+        try:
+            return keep_notes(board.notes, keep[1], data)
+        except OSError:
+            return 502, {'error': 'could not keep it'}
     rows = data.get('rows')
     if not valid_rows(rows):
         return 400, {'error': 'rows: 3 rows of 15 board codes'}
@@ -266,7 +444,7 @@ def from_env():
     return Board(os.environ.get('HA_URL', 'http://192.168.1.19:8123'), token, os.environ.get('BOARD_DEVICE', ''),
                  os.environ.get('BOARD_PIN', ''), os.environ.get('BOARD_STATE', '/data/game.json'),
                  os.environ.get('BOARD_SENSOR', 'sensor.vestaboard_message'), os.environ.get('BOARD_DRY') == '1',
-                 os.environ.get('BOARD_ORIGINS', '').split(','), os.environ.get('BOARD_PETS') or None)
+                 os.environ.get('BOARD_ORIGINS', '').split(','), os.environ.get('BOARD_PETS') or None, os.environ.get('BOARD_NOTES') or None)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -277,8 +455,9 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_BODY:
             return self.reply(413, {'error': 'too large'})
         body = self.rfile.read(length) if length else b''
-        # nginx passes on who asked (X-Forwarded-For, first address); without it, the connection's own address.
-        who = (self.headers.get('X-Forwarded-For') or '').split(',')[0].strip() or self.client_address[0]
+        # Who asked: Cloudflare says (and overwrites what a visitor claims); else nginx (X-Forwarded-For, first address);
+        # without either, the connection's own address.
+        who = (self.headers.get('CF-Connecting-IP') or '').strip() or (self.headers.get('X-Forwarded-For') or '').split(',')[0].strip() or self.client_address[0]
         status, data = respond(self.board, method, urlsplit(self.path).path, self.headers, body, who)
         self.reply(status, data)
 

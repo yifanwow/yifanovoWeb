@@ -64,6 +64,25 @@ NAS; `BOARD_PETS` puts it elsewhere). The page sends taps in batches of at most 
 `X-Pet: 1` header) and one address can add at most 300 a minute. After updating `board_server.py` on the NAS, restart
 the container (`docker compose restart board`).
 
+## 留言板 (the guestbook)
+
+`/home/guestbook` is a wall of notes anyone may leave, without an account: `GET /api/board/notes` gives the newest 30
+(`/api/board/notes/<id>` the 30 before that one), `POST /api/board/notes` `{"text", "name"?}` with `X-Note: 1` adds one,
+dated by the server. Up to 300 characters, a name of up to 20; one address can leave 12 in ten minutes, everyone 60 an
+hour. They are kept in `/data/notes.json` (`board-data/notes.json` on the NAS; `BOARD_NOTES` puts it elsewhere), without
+any address, in the page's order with the top note last. Notes show at once. 管理 at the foot of the page asks for the
+board's PIN; then notes can be dragged into another order, reworded or taken off. A note taken off stays in the file,
+marked `"gone": true`, and a reworded one keeps the visitor's own words under `"was"`. The site's developer mode does the
+same without asking: `site/serve.py` passes its changes on to the live notes (`/admin/api/notes`), with the PIN it reads
+from `board.env`, or keeps them in the local ones.
+
+Notes copied from the paper book at home sit among the others: their `"at"` is only the date written there (`2026-03-06`, or
+`2026-03` when no day was), `"page"` the book's page, and `"check"` what could not be read for sure. Only the owner's
+list (`POST /api/board/notes/list` with the PIN) gives `check` and `page`; saving the note takes `check` away. In developer mode
+原件 opens the photo of the page, `board/.local-notes-pages/<page>.jpg`, which stays on this computer.
+
+After updating `board_server.py` on the NAS, restart the container.
+
 Until this runs, the site simply leaves the board out: `/api/board` returns the page itself, which is not JSON, so the
 家居 page hides the section and `/home/board` says the board isn't connected.
 

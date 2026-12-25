@@ -3,8 +3,9 @@
 /admin is the collection's arranging page (admin.html) and /admin/games the games page's (admin-games.html). Only this
 local server has them: they save the collection's order, sizes and words, and the games' banner, rows and order, into
 collection.json, and turn a photo given into the page's web copies. The site's developer mode (dev.js, on localhost
-only) saves through /admin/api/text (any words in content.json or collection.json) and /admin/api/collection. None of
-it is part of the built site.
+only) saves through /admin/api/text (any words in content.json or collection.json) and /admin/api/collection, and
+arranges the 留言板's notes through /admin/api/notes: the live site's, on the NAS, or this server's own. None of it is
+part of the built site.
 
 /api/board... is the living-room board (board/board_server.py, which runs on the NAS beside the site). Here it reads
 the real board through Home Assistant but only pretends to send, unless started with --board-live.
@@ -20,6 +21,8 @@ import os
 import re
 import sys
 import threading
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import import_collection as photos
 
@@ -28,6 +31,8 @@ sys.path.insert(0, str(ROOT.parent / 'board'))
 import board_server  # noqa: E402
 
 BOARD = None  # set in main
+LIVE = os.environ.get('NOTES_LIVE', 'http://192.168.1.19:1737')  # the live site, in the house
+LIVE_PIN = ''  # its PIN, only when it could be read
 LOCK = threading.Lock()
 MAX_UPLOAD = 80 * 1024 * 1024
 FIELDS = {'title', 'from', 'note', 'kind', 'photos', 'size', 'side', 'crop', 'cycle', 'focus'}
@@ -54,6 +59,22 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path.startswith('/api/board'):
             return self.board('GET')
+        if urlsplit(self.path).path == '/admin/api/notes':
+            q = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+            before = q.get('before', '')
+            if before and not before.isdigit():
+                return self.reply(400, {'error': 'before'})
+            if q.get('from') == 'live':
+                if LIVE_PIN:
+                    return self.reply(*live_notes('/list', {'pin': LIVE_PIN, 'before': int(before) if before else None}))
+                return self.reply(*live_notes(f'/{before}' if before else ''))
+            return self.reply(200, BOARD.notes.view(int(before) if before else None, own=True))
+        page = re.fullmatch(r'/admin/api/notes/page/(\d{1,3})', urlsplit(self.path).path)
+        if page:  # a photo of the paper book, to check a copied note against; only ever on this computer
+            photo = ROOT.parent / 'board' / '.local-notes-pages' / f'{int(page[1])}.jpg'
+            if not photo.is_file():
+                return self.reply(404, {'error': 'not found'})
+            return self.reply(200, photo.read_bytes(), 'image/jpeg')
         self.route()
         super().do_GET()
 
@@ -66,10 +87,10 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     # ---- the admin page's two calls ----
-    def reply(self, status, body):
-        data = json.dumps(body, ensure_ascii=False).encode()
+    def reply(self, status, body, kind='application/json; charset=utf-8'):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
         self.send_response(status)
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Type', kind)
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -85,7 +106,7 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path.startswith('/api/board'):
             return self.board('POST')
-        if url.path not in {'/admin/api/collection', '/admin/api/photo', '/admin/api/games', '/admin/api/text', '/admin/api/pile'}:
+        if url.path not in {'/admin/api/collection', '/admin/api/photo', '/admin/api/games', '/admin/api/text', '/admin/api/pile', '/admin/api/notes'}:
             return self.reply(404, {'error': 'not found'})
         if not self.trusted():
             return self.reply(403, {'error': 'forbidden'})
@@ -94,6 +115,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(413, {'error': 'empty or too large'})
         body = self.rfile.read(length)
         try:
+            if url.path == '/admin/api/notes':
+                data = json.loads(body)
+                act = data.get('act')
+                if act not in {'remove', 'edit', 'move'}:
+                    raise ValueError('act')
+                if data.get('from') != 'live':
+                    return self.reply(*board_server.keep_notes(BOARD.notes, act, data))
+                if not LIVE_PIN:
+                    return self.reply(502, {'error': 'no pin'})
+                return self.reply(*live_notes(f'/{act}', {**{k: v for k, v in data.items() if k not in {'act', 'from'}}, 'pin': LIVE_PIN}))
             with LOCK:
                 if url.path == '/admin/api/collection':
                     return self.reply(200, save_items(json.loads(body)))
@@ -108,6 +139,23 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(400, {'error': str(error)})
         except Exception as error:  # a photo sips cannot read, say
             return self.reply(500, {'error': str(error)})
+
+
+def live_notes(path, body=None):
+    """The live 留言板, asked in the house: (status, json). 502 when it is not there (or the site still has none)."""
+    req = Request(f'{LIVE}/api/board/notes{path}', data=None if body is None else json.dumps(body).encode(),
+                  headers={'Content-Type': 'application/json', 'X-Board': '1'})
+    try:
+        with urlopen(req, timeout=6) as res:
+            return res.status, json.loads(res.read())
+    except HTTPError as error:
+        try:
+            return (502 if body is None else error.code), json.loads(error.read())
+        except ValueError:
+            pass
+    except (OSError, ValueError):
+        pass
+    return 502, {'error': 'not connected'}
 
 
 def save_items(items):
@@ -295,9 +343,11 @@ if __name__ == '__main__':
         pin = pin or next(l.split('=', 1)[1].strip() for l in Path('/Volumes/docker/myapp/yifanovo_web/board.env').read_text().splitlines() if l.startswith('BOARD_PIN='))
     except (OSError, StopIteration):
         pass
+    LIVE_PIN = pin
     BOARD = board_server.Board('http://192.168.1.19:8123', token, '0d67dc5030e27a55228be364cd87cfed',
                                pin or '2468', ROOT.parent / 'board' / '.local-game.json',
-                               dry=not args.board_live, pets_path=ROOT.parent / 'board' / '.local-pets.json')
+                               dry=not args.board_live, pets_path=ROOT.parent / 'board' / '.local-pets.json',
+                               notes_path=os.environ.get('BOARD_NOTES') or ROOT.parent / 'board' / '.local-notes.json')
     ThreadingHTTPServer.request_queue_size = 128  # a page asks for many photos at once; the default 5 drops some
     server = ThreadingHTTPServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT)))
     print(f'Local: http://localhost:{args.port}  ·  admin: http://localhost:{args.port}/admin and /admin/games', flush=True)

@@ -1,3 +1,4 @@
+import { guestbookEntry, mountGuestbookEntry } from './guestbook.js';
 import { layout, sizeOf } from './gallery-pack.js';
 import { boardSection } from './board.js';
 import { screenHeight } from './viewport.js';
@@ -419,6 +420,8 @@ export function collectionPage(c, sub = '') {
       <p class="lh-hint" aria-hidden="true"><span></span>${esc(c.cover.hint)}</p>
     </section>
 
+    ${c.guestbook ? guestbookEntry(c.guestbook) : ''}
+
     <section class="lh-about" id="about" aria-labelledby="lh-about-title">
       <div class="lh-lights" aria-hidden="true"><canvas></canvas></div>
       <header class="lh-heading lh-sl" style="--sa:#e8ad5c">
@@ -460,6 +463,7 @@ export function mountCollection(main) {
   fetch('/assets/games/poster/posters.json').then(r => r.json()).then(p => { posterInfo = p; root.querySelectorAll('[data-paint]').forEach(el => paint(el, el.dataset.paint)); }).catch(() => {});
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const controller = new AbortController();
+  mountGuestbookEntry(root);
   const on = (target, type, fn, opts = {}) => target && target.addEventListener(type, fn, { ...opts, signal: controller.signal });
   const timers = new Set();
   const every = (fn, ms) => { const t = setInterval(fn, ms); timers.add(t); return t; };

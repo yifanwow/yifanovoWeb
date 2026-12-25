@@ -114,7 +114,7 @@ export function initDev({ getData, rerender }) {
   const scan = () => {
     nodes = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-      acceptNode: n => (n.parentElement && !n.parentElement.closest('.dev-bar, .dev-edit, .dev-toast, .dev-pill, .dev-shot-tools, .dev-chip, .dev-piece, script, style, noscript') && index.has(n.data.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+      acceptNode: n => (n.parentElement && !n.parentElement.closest('.dev-bar, .dev-edit, .dev-toast, .dev-pill, .dev-shot-tools, .dev-chip, .dev-piece, .gb-side, script, style, noscript') && index.has(n.data.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
     shotTools(); gameTools(); pileTools();
@@ -585,9 +585,10 @@ export function initDev({ getData, rerender }) {
     localStorage.setItem(ON_KEY, on ? '1' : '');
     pill.hidden = on;
     document.documentElement.classList.toggle('is-dev', on);
+    dispatchEvent(new Event('devmode')); // the 留言板 (guestbook.js) turns its notes into a list to arrange
     if (on) {
       bar = el('div', 'dev-bar');
-      bar.innerHTML = `<b>开发者模式</b><span>指到文字会出虚线框，点一下就能改（按住 ⌥ 点，照常点开）。收藏墙：点照片改名字和出处，拖照片换位置，拖右下角改大小。桌游：点海报改名字、标签、默认顺序、封面、难度、时长和五维图。</span>
+      bar.innerHTML = `<b>开发者模式</b><span>指到文字会出虚线框，点一下就能改（按住 ⌥ 点，照常点开）。收藏墙：点照片改名字和出处，拖照片换位置，拖右下角改大小。桌游：点海报改名字、标签、默认顺序、封面、难度、时长和五维图。留言板：拖动排序、编辑、取下来。</span>
         <a href="/admin" target="_blank">整理收藏 ↗</a><a href="/admin/games" target="_blank">整理桌游 ↗</a><button type="button" data-undo>撤销</button><button type="button" data-off>退出</button>`;
       bar.querySelector('[data-off]').addEventListener('click', () => setOn(false));
       bar.querySelector('[data-undo]').addEventListener('click', undoLast);
