@@ -568,9 +568,13 @@ function mountDateFocus(root, poems) {
 }
 
 export function poetryReading(work, poems, { markdown }) {
-  const index=poems.findIndex(p=>p.id===work.id), previous=poems[index-1], next=poems[index+1];
-  const adjacent=p=>p?`<a href="/poetry/${p.id}" aria-label="${dated(p.date)}"><time datetime="${p.date}">${dated(p.date)}</time></a>`:'<span></span>';
-  return `<article class="poetry-reader"><a href="/poetry" data-archive-return class="poetry-back" aria-label="返回诗集">←</a><header class="poem-heading"><h1><time datetime="${work.date}">${dated(work.date)}</time></h1></header><div class="poem-prose">${markdown(work.body)}</div><nav class="poem-neighbours" aria-label="相邻诗歌">${adjacent(previous)}${adjacent(next)}</nav></article>`;
+  // The list runs newest first; here the earlier poem is always on the left and the later one on the right.
+  const index=poems.findIndex(p=>p.id===work.id), earlier=poems[index+1], later=poems[index-1];
+  const adjacent=(p,which)=>p?`<a href="/poetry/${p.id}" aria-label="${which}：${dated(p.date)}"><time datetime="${p.date}">${dated(p.date)}</time></a>`:'<span></span>';
+  const neighbours=(place,label)=>`<nav class="poem-neighbours${place}" aria-label="${label}">${adjacent(earlier,'更早的一首')}${adjacent(later,'更晚的一首')}</nav>`;
+  // The poem signs off with its date, right after the last line; pictures and their captions come after that.
+  const picture=work.body.search(/!\[|<img\b/i), verse=picture<0?work.body:work.body.slice(0,picture), pictures=picture<0?'':work.body.slice(picture);
+  return `<article class="poetry-reader"><a href="/poetry" data-archive-return class="poetry-back" aria-label="返回诗集">←</a>${neighbours(' is-top','相邻诗歌')}<header class="poem-heading"><h1><time datetime="${work.date}">${dated(work.date)}</time></h1></header><div class="poem-prose">${markdown(verse)}<p class="poem-signed"><time datetime="${work.date}">${dated(work.date)}</time></p>${pictures?markdown(pictures):''}</div>${neighbours('','相邻诗歌，页尾')}</article>`;
 }
 
 // Rain-night mist, painted once per size with fine noise mixed in. The noise dithers the gradients:
@@ -606,6 +610,43 @@ export function mountMist() {
   paint();
 }
 
+// A poem's two rows of dates come and go with the scroll: the top one fades the further the page is from its top, the
+// bottom one appears the nearer it is to its end. Each follows the scroll a little behind, so it breathes, never jumps.
+// A poem that fits on one screen keeps only the bottom row.
+function mountNeighbours(root) {
+  const top=root.querySelector('.poem-neighbours.is-top'),bottom=root.querySelector('.poem-neighbours:not(.is-top)');
+  if(!top||!bottom)return ()=>{};
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const controller=new AbortController(),rows=[{el:top,shown:0},{el:bottom,shown:0}];
+  let frame=0,last=0,alone=false;
+  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  const targets=()=>{
+    const y=Math.max(0,scrollY),height=document.documentElement.scrollHeight,left=Math.max(0,height-innerHeight-y);
+    const end=bottom.getBoundingClientRect();
+    alone=end.bottom+scrollY<=innerHeight;if(alone)return [0,1];
+    if(reduced)return [1,1];
+    const gone=(top.getBoundingClientRect().bottom+scrollY)*.8; // the top row is gone just before it would leave the screen
+    const reach=height-(end.top+scrollY); // what is left to scroll when the bottom row comes in
+    return [1-ease(y/gone),ease((reach-left)/(reach*.8))];
+  };
+  const apply=row=>{
+    const v=row.shown;row.el.style.opacity=v.toFixed(3);row.el.style.filter=v<.995?`blur(${((1-v)*5).toFixed(2)}px)`:'';
+    row.el.style.pointerEvents=v<.12?'none':'';
+    row.el.style.visibility=alone&&row.el===top&&v===0?'hidden':''; // not in the way of the keyboard either
+  };
+  const tick=now=>{
+    const k=1-Math.exp(-Math.min(.05,(now-last)/1000)*7);last=now;let moving=false;
+    targets().forEach((to,i)=>{const row=rows[i],gap=to-row.shown;if(reduced||Math.abs(gap)<.003)row.shown=to;else{row.shown+=gap*k;moving=true;}apply(row);});
+    frame=moving?requestAnimationFrame(tick):0;
+  };
+  const wake=()=>{if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}};
+  addEventListener('scroll',wake,{passive:true,signal:controller.signal});
+  addEventListener('resize',wake,{passive:true,signal:controller.signal});
+  const size=new ResizeObserver(wake);size.observe(root); // pictures arriving make the page longer
+  rows.forEach(apply);wake();
+  return ()=>{controller.abort();cancelAnimationFrame(frame);size.disconnect();};
+}
+
 export function mountPoetry(root, { poems, navigate }) {
   mountMist();
   const controller=new AbortController();let restoreFrame=0;
@@ -613,6 +654,7 @@ export function mountPoetry(root, { poems, navigate }) {
   const motifState=mountMotifs(root,poems);
   const disposeDrops=mountDateDrops(root);
   const disposeFocus=mountDateFocus(root,poems);
+  const disposeNeighbours=mountNeighbours(root);
   const reader=root.querySelector('.poetry-reader');
   const on=(target,name,fn)=>target.addEventListener(name,fn,{signal:controller.signal});
   on(root,'click',event=>{
@@ -630,9 +672,9 @@ export function mountPoetry(root, { poems, navigate }) {
     const index=poems.findIndex(p=>location.pathname.endsWith('/'+p.id));
     on(window,'keydown',event=>{
       if(event.metaKey||event.ctrlKey||event.altKey||event.repeat||document.querySelector('dialog[open]')||event.target.closest('input,textarea,select,button,a,[contenteditable=true]'))return;
-      const poem=event.key==='ArrowRight'?poems[index+1]:event.key==='ArrowLeft'?poems[index-1]:null;
+      const poem=event.key==='ArrowRight'?poems[index-1]:event.key==='ArrowLeft'?poems[index+1]:null;
       if(poem){event.preventDefault();navigate('/poetry/'+poem.id);}
     });
   }
-  return ()=>{controller.abort();cancelAnimationFrame(restoreFrame);disposeRain();disposeDrops();disposeFocus();motifState.dispose?.();};
+  return ()=>{controller.abort();cancelAnimationFrame(restoreFrame);disposeRain();disposeDrops();disposeFocus();disposeNeighbours();motifState.dispose?.();};
 }

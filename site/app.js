@@ -2,6 +2,10 @@ import { mountAmbient } from './ambient.js';
 import { poetryLanding, poetryReading, poetryResults, mountPoetry } from './poetry.js';
 import { homeLanding, mountHome } from './home.js';
 import { projectLanding, mountProject } from './project.js';
+import { collectionPage, mountCollection } from './collection.js';
+import { boardPage, mountBoard } from './board.js';
+import { gamesPage, mountGames } from './games.js';
+import { guestbookPage, mountGuestbook } from './guestbook.js';
 mountAmbient(document.body);
 const main = document.querySelector('main');
 const dialog = document.querySelector('#photo-dialog');
@@ -15,6 +19,10 @@ let data;
 let disposePoetry = null;
 let disposeHome = null;
 let disposeProject = null;
+let disposeCollection = null;
+let disposeBoard = null;
+let disposeGames = null;
+let disposeGuestbook = null;
 let currentPhoto = 0;
 const siteIndex = document.querySelector('#site-index');
 const indexTrigger = document.querySelector('#index-trigger');
@@ -72,10 +80,6 @@ function pageHeading(english, title, description, count = '') {
 
 function articleRow(article, heading = 'h3') {
   return `<a class="article-row" href="/article/${article.id}"><span class="subtle-meta">${escape(labels[article.kind])} · ${stamp(article.date)}</span><${heading}>${escape(article.title)}</${heading}><p>${escape(article.excerpt)}…</p></a>`;
-}
-
-function homePage() {
-  return `<section class="collection-pending"><span class="poetry-kicker">HOME / A PERSONAL COLLECTION</span><h1>喜欢的事物，<br>慢慢收藏<span>.</span></h1><p>小家，一间私人的收藏馆。<br>展览准备中。</p><a class="poetry-link" href="/poetry">诗歌 <span>↗</span></a><div class="collection-outline" aria-hidden="true"><span>Y.</span><small>THINGS I KEEP.</small></div></section>`;
 }
 
 function filters(works, article = false) {
@@ -138,29 +142,52 @@ function render() {
   if (disposePoetry) { disposePoetry(); disposePoetry = null; }
   if (disposeHome) { disposeHome(); disposeHome = null; }
   if (disposeProject) { disposeProject(); disposeProject = null; }
+  if (disposeCollection) { disposeCollection(); disposeCollection = null; }
+  if (disposeBoard) { disposeBoard(); disposeBoard = null; }
+  if (disposeGames) { disposeGames(); disposeGames = null; }
+  if (disposeGuestbook) { disposeGuestbook(); disposeGuestbook = null; }
   if (dialog.open) dialog.close();
   document.querySelectorAll('#site-index, #outside-panel').forEach(d => { if (d.open) d.close(); });
   const parts = location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
   const page = parts[0] || 'index'; // '/' is the homepage; '/home' is the 家居 collection
-  document.body.className = `theme-${page}${parts.length === 2 ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}`;
+  const room = page === 'home' && parts.length === 2 && ['collection', 'games', 'board', 'guestbook'].includes(parts[1]) ? parts[1] : '';
+  document.body.className = `theme-${page}${parts.length === 2 && !room ? ' is-reading' : ''}${page === 'home' ? ' is-collection' : ''}${room === 'games' ? ' is-games' : room === 'board' ? ' is-games is-board' : ''}`;
   let title = '';
   let html;
   if (parts.length > 2) html = notFound();
+  else if (room === 'board') {
+    html = boardPage(data.collection.name, data.collection.games.items);
+    title = '公示牌 · 饭饭卢浮宫';
+  }
+  else if (room === 'guestbook') {
+    html = guestbookPage(data.collection);
+    title = '留言板 · 饭饭卢浮宫';
+  }
+  else if (room === 'games') {
+    html = gamesPage(data.collection);
+    title = '桌游 · 饭饭卢浮宫';
+  }
+  else if (room) {
+    html = collectionPage(data.collection, room);
+    title = room === 'games' ? '桌游 · 饭饭卢浮宫' : '收藏 · 饭饭卢浮宫';
+  }
   else if (parts.length === 2 && ['poetry', 'article'].includes(page)) {
     const work = (page === 'poetry' ? data.poems : data.articles).find(p => p.id === parts[1]);
     html = work ? readingPage(work, page === 'poetry') : notFound();
     if (work) title = workTitle(work);
   } else if (parts.length > 1) html = notFound();
   else {
-    const pages = { index: () => homeLanding(data), home: homePage, poetry: () => libraryPage(), article: () => libraryPage(true), project: () => projectLanding(data), photos: photosPage };
+    const pages = { index: () => homeLanding(data), home: () => collectionPage(data.collection), poetry: () => libraryPage(), article: () => libraryPage(true), project: () => projectLanding(data), photos: photosPage };
     html = (pages[page] || notFound)();
-    title = ({ poetry: '诗歌', article: '随笔', project: '项目', photos: '摄影', home: '家居' })[page] || title;
+    title = ({ poetry: '诗歌', article: '随笔', project: '项目', photos: '摄影', home: '饭饭卢浮宫' })[page] || title;
   }
   main.innerHTML = html;
   // The site is 叙己 Yifanovo; inner pages put their own name in front.
-  document.title = title ? `${title} · 叙己 Yifanovo` : '叙己 Yifanovo';
+  // 家居 goes by its own name: what a shared link shows; the same titles as in build.py.
+  if (page === 'home' && title) document.title = room ? title : `${title} · ${data.collection.en}`;
+  else document.title = title ? `${title} · 叙己 Yifanovo` : '叙己 Yifanovo';
   document.querySelectorAll('#site-index .index-list a').forEach(link => {
-    const here = link.pathname === location.pathname || (link.pathname !== '/' && location.pathname.startsWith(link.pathname + '/'));
+    const here = link.origin === location.origin && (link.pathname === location.pathname || (link.pathname !== '/' && location.pathname.startsWith(link.pathname + '/')));
     if (here) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   });
   document.querySelectorAll('.site-header nav a').forEach(link => {
@@ -171,6 +198,10 @@ function render() {
   if (page === 'poetry') disposePoetry = mountPoetry(main, { poems:data.poems, navigate, setFilter });
   if (page === 'index') disposeHome = mountHome(main);
   if (page === 'project') disposeProject = mountProject(main, data);
+  if (room === 'games') disposeGames = mountGames(main);
+  if (room === 'guestbook') disposeGuestbook = mountGuestbook(main);
+  if (page === 'home' && (parts.length === 1 || room === 'collection')) disposeCollection = mountCollection(main);
+  if (page === 'home' && (parts.length === 1 || room === 'board')) disposeBoard = mountBoard(main);
 }
 
 function navigate(path) {
@@ -242,7 +273,8 @@ function openQrSheet(qr) {
   qrSheet = document.createElement('div'); qrSheet.className = 'qr-sheet';
   qrSheet.setAttribute('role', 'dialog'); qrSheet.setAttribute('aria-label', '微信公众号二维码');
   qrSheet.innerHTML = `<div class="qr-card">${qr.innerHTML}</div>`;
-  document.body.append(qrSheet); requestAnimationFrame(() => qrSheet?.classList.add('is-on'));
+  // inside the index when that is open: it is on the top layer, over anything put in the page
+  (siteIndex.open ? siteIndex : document.body).append(qrSheet); requestAnimationFrame(() => qrSheet?.classList.add('is-on'));
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('.wechat button');
@@ -270,10 +302,13 @@ dialog.addEventListener('click', event => {
 window.addEventListener('popstate', () => { render(); window.scrollTo(0, history.state?.poetryScroll || 0); });
 
 try {
-  const response = await fetch('/content.json');
-  if (!response.ok) throw new Error('Content unavailable');
+  const [response, collection] = await Promise.all([fetch('/content.json'), fetch('/collection.json')]);
+  if (!response.ok || !collection.ok) throw new Error('Content unavailable');
   data = await response.json();
+  data.collection = await collection.json();
   render();
+  // developer mode (dev.js): only on this computer's own server, never on the site itself
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) import('./dev.js').then(m => m.initDev({ getData: () => data, rerender: render })).catch(() => {});
 } catch (error) {
   main.innerHTML = '<section class="error-page"><h1>这一页暂时没能翻开。</h1><p>请刷新后再试，也可以先去阅读原文。</p><a class="text-link" href="https://github.com/yifanwow/esilhmt">打开文字仓库 <span>↗</span></a></section>';
   console.error(error);

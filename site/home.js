@@ -30,7 +30,7 @@ function sections(data) {
       extra: `<ul class="door-list">${data.projects.slice(0, 3).map(p => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(p.title)}<i aria-hidden="true">↗</i></span><small>${esc(p.category)}</small></a></li>`).join('')}</ul>` },
     { mode: 'lens', cn: '摄影', en: 'Photography', text: '我眼中的世界。', meta: `${data.photos.length} 张`,
       extra: `<div class="door-photos">${data.photos.slice(0, 3).map(p => `<img src="${p.src}" alt="${esc(p.title)}" loading="lazy">`).join('')}</div>` },
-    { mode: 'room', cn: '家居', en: 'Home', text: 'Caer Fannos，<br>属于我回忆的归处，收藏我人生的过往。' },
+    { mode: 'room', cn: '家居', en: 'Home', href: '/home', text: 'Caer Fannos，<br>属于我回忆的归处，收藏我人生的过往。' },
     { mode: 'film', cn: '影视', en: 'Film', text: 'Your mind is a walled garden，<br>even death cannot touch the flowers blooming there.' },
     { mode: 'sound', cn: '音乐', en: 'Music', text: '让我们在熏风送香的海滨，<br>再次相遇吧。' },
   ];
@@ -308,7 +308,7 @@ function mountClock(root) {
   const canvas = root.querySelector('.home-clock');
   const stops = [...root.querySelectorAll('.home-hero, .home-door')];
   if (!canvas || !stops.length) return () => {};
-  const ctx = canvas.getContext('2d'), media = matchMedia('(prefers-reduced-motion:reduce)');
+  const ctx = canvas.getContext('2d'), media = matchMedia('(prefers-reduced-motion:reduce)'), plain = matchMedia('(min-width:861px) and (max-resolution:1.55dppx)');
   const controller = new AbortController(), on = (t, n, f, o = {}) => t.addEventListener(n, f, { ...o, signal: controller.signal });
   let width = 0, height = 0, narrow = false, frame = 0, last = 0, time = 0, reduced = media.matches;
   let shownWords = '', tops = [], shown = -1, tx = 0, ty = 0, px = 0, py = 0, vx = 0, vy = 0;
@@ -478,15 +478,16 @@ function mountClock(root) {
     const labels = (1 - clamp(shown * 2.2)) * (narrow ? 0 : 1);
     // Dial text on the first screen: quarter numerals, minute numbers round the rim, years along the time axis.
     const dialText = 1 - clamp(shown * 2.2);
+    const small = plain.matches ? 10 : 8;   // the smallest type, larger on an ordinary (not sharp) screen; see style.css
     if (dialText > .02) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const text = (str, x, y, z, size, rgba) => { const [px, py, pz] = project(x, y, z), k = f / (f - pz); ctx.font = `300 ${Math.max(8, size * R * k).toFixed(1)}px 'Yifanovo Serif', serif`; ctx.fillStyle = rgba; ctx.fillText(str, px, py); };
+      const text = (str, x, y, z, size, rgba) => { const [px, py, pz] = project(x, y, z), k = f / (f - pz); ctx.font = `300 ${Math.max(small, size * R * k).toFixed(1)}px 'Yifanovo Serif', serif`; ctx.fillStyle = rgba; ctx.fillText(str, px, py); };
       // Hour numerals sit outside the ring: the hands and the present live inside it.
       [['十二', 0], ['三', .25], ['六', .5], ['九', .75]].forEach(([str, fr]) => { const a = fr * TAU - Math.PI / 2; text(str, Math.cos(a) * 1.16, Math.sin(a) * 1.16, 0, .05, `rgba(206,198,218,${(.7 * dialText).toFixed(3)})`); });
       text('昼夜', 0, .4 + .13 * .45, .01, .024, `rgba(170,164,190,${(.6 * dialText).toFixed(3)})`);
       if (!narrow) {
         ctx.textAlign = 'left';
-        YEARS.forEach(y => { const [px, py] = project(.09, 0, y.z); ctx.font = `400 10px 'Yifanovo Serif', serif`; ctx.fillStyle = `rgba(178,172,196,${(.7 * dialText).toFixed(3)})`; ctx.fillText(String(y.year), px + 4, py); });
+        YEARS.forEach(y => { const [px, py] = project(.09, 0, y.z); ctx.font = `400 ${small + 2}px 'Yifanovo Serif', serif`; ctx.fillStyle = `rgba(178,172,196,${(.7 * dialText).toFixed(3)})`; ctx.fillText(String(y.year), px + 4, py); });
         const [nx, ny] = project(.09, 0, .02); ctx.fillStyle = `rgba(236,206,160,${(.8 * dialText).toFixed(3)})`; ctx.fillText('此刻', nx + 4, ny + 12);
       }
     }
@@ -500,7 +501,7 @@ function mountClock(root) {
         ['未来', project(Math.cos(futA) * futR, Math.sin(futA) * futR, .95 * futU), .62],
       ];
       const leader = new Path2D();
-      ctx.font = `400 12px 'Yifanovo Serif', serif`; ctx.textBaseline = 'middle';
+      ctx.font = `400 ${small + 4}px 'Yifanovo Serif', serif`; ctx.textBaseline = 'middle';
       // Each label keeps its own row (top, middle, bottom); its side follows where its point is.
       marks.forEach(([name, [ax, ay], row], j) => {
         if (j === 1) {

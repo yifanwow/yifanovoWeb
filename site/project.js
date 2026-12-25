@@ -263,7 +263,7 @@ function mountCodeField(root) {
     ctx.moveTo(x1 + 8 - k, yR + hR + 10 - sB * k); ctx.lineTo(x1 + 8, yR + hR + 10); ctx.lineTo(x1 + 8, yR + hR + 10 - k * kR);
     ctx.stroke();
     const t = video?.currentTime || 0, f = Math.floor(t * 24), tc = `00:00:${String(Math.floor(t)).padStart(2, '0')}:${String(f % 24).padStart(2, '0')}`;
-    ctx.font = `400 10px ui-monospace, 'SF Mono', Menlo, monospace`; ctx.fillStyle = '#8fd8ff';
+    ctx.font = `400 10px ui-monospace, 'SF Mono', Menlo, Consolas, monospace`; ctx.fillStyle = '#8fd8ff';
     const label = (text, x, y, slope, scale, align, base, a) => {
       ctx.save(); ctx.translate(x, y); ctx.transform(1, slope, 0, 1, 0, 0); ctx.scale(scale, scale);
       ctx.textAlign = align; ctx.textBaseline = base; ctx.globalAlpha = alpha * a; ctx.fillText(text, 0, 0); ctx.restore();
