@@ -610,6 +610,37 @@ export function mountMist() {
   paint();
 }
 
+// A poem's two rows of dates come and go with the scroll: the top one fades the further the page is from its top, the
+// bottom one appears the nearer it is to its end. Each follows the scroll a little behind, so it breathes, never jumps.
+function mountNeighbours(root) {
+  const top=root.querySelector('.poem-neighbours.is-top'),bottom=root.querySelector('.poem-neighbours:not(.is-top)');
+  if(!top||!bottom||matchMedia('(prefers-reduced-motion:reduce)').matches)return ()=>{};
+  const controller=new AbortController(),rows=[{el:top,shown:0},{el:bottom,shown:0}];
+  let frame=0,last=0;
+  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  const targets=()=>{
+    const y=Math.max(0,scrollY),height=document.documentElement.scrollHeight,left=Math.max(0,height-innerHeight-y);
+    const gone=(top.getBoundingClientRect().bottom+scrollY)*.8; // the top row is gone just before it would leave the screen
+    const reach=height-(bottom.getBoundingClientRect().top+scrollY); // what is left to scroll when the bottom row comes in
+    return [1-ease(y/gone),ease((reach-left)/(reach*.8))];
+  };
+  const apply=row=>{
+    const v=row.shown;row.el.style.opacity=v.toFixed(3);row.el.style.filter=v<.995?`blur(${((1-v)*5).toFixed(2)}px)`:'';
+    row.el.style.pointerEvents=v<.12?'none':'';
+  };
+  const tick=now=>{
+    const k=1-Math.exp(-Math.min(.05,(now-last)/1000)*7);last=now;let moving=false;
+    targets().forEach((to,i)=>{const row=rows[i],gap=to-row.shown;if(Math.abs(gap)<.003)row.shown=to;else{row.shown+=gap*k;moving=true;}apply(row);});
+    frame=moving?requestAnimationFrame(tick):0;
+  };
+  const wake=()=>{if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}};
+  addEventListener('scroll',wake,{passive:true,signal:controller.signal});
+  addEventListener('resize',wake,{passive:true,signal:controller.signal});
+  const size=new ResizeObserver(wake);size.observe(root); // pictures arriving make the page longer
+  rows.forEach(apply);wake();
+  return ()=>{controller.abort();cancelAnimationFrame(frame);size.disconnect();};
+}
+
 export function mountPoetry(root, { poems, navigate }) {
   mountMist();
   const controller=new AbortController();let restoreFrame=0;
@@ -617,6 +648,7 @@ export function mountPoetry(root, { poems, navigate }) {
   const motifState=mountMotifs(root,poems);
   const disposeDrops=mountDateDrops(root);
   const disposeFocus=mountDateFocus(root,poems);
+  const disposeNeighbours=mountNeighbours(root);
   const reader=root.querySelector('.poetry-reader');
   const on=(target,name,fn)=>target.addEventListener(name,fn,{signal:controller.signal});
   on(root,'click',event=>{
@@ -638,5 +670,5 @@ export function mountPoetry(root, { poems, navigate }) {
       if(poem){event.preventDefault();navigate('/poetry/'+poem.id);}
     });
   }
-  return ()=>{controller.abort();cancelAnimationFrame(restoreFrame);disposeRain();disposeDrops();disposeFocus();motifState.dispose?.();};
+  return ()=>{controller.abort();cancelAnimationFrame(restoreFrame);disposeRain();disposeDrops();disposeFocus();disposeNeighbours();motifState.dispose?.();};
 }
