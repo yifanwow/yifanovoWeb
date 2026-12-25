@@ -612,25 +612,31 @@ export function mountMist() {
 
 // A poem's two rows of dates come and go with the scroll: the top one fades the further the page is from its top, the
 // bottom one appears the nearer it is to its end. Each follows the scroll a little behind, so it breathes, never jumps.
+// A poem that fits on one screen keeps only the bottom row.
 function mountNeighbours(root) {
   const top=root.querySelector('.poem-neighbours.is-top'),bottom=root.querySelector('.poem-neighbours:not(.is-top)');
-  if(!top||!bottom||matchMedia('(prefers-reduced-motion:reduce)').matches)return ()=>{};
+  if(!top||!bottom)return ()=>{};
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const controller=new AbortController(),rows=[{el:top,shown:0},{el:bottom,shown:0}];
-  let frame=0,last=0;
+  let frame=0,last=0,alone=false;
   const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const targets=()=>{
     const y=Math.max(0,scrollY),height=document.documentElement.scrollHeight,left=Math.max(0,height-innerHeight-y);
+    const end=bottom.getBoundingClientRect();
+    alone=end.bottom+scrollY<=innerHeight;if(alone)return [0,1];
+    if(reduced)return [1,1];
     const gone=(top.getBoundingClientRect().bottom+scrollY)*.8; // the top row is gone just before it would leave the screen
-    const reach=height-(bottom.getBoundingClientRect().top+scrollY); // what is left to scroll when the bottom row comes in
+    const reach=height-(end.top+scrollY); // what is left to scroll when the bottom row comes in
     return [1-ease(y/gone),ease((reach-left)/(reach*.8))];
   };
   const apply=row=>{
     const v=row.shown;row.el.style.opacity=v.toFixed(3);row.el.style.filter=v<.995?`blur(${((1-v)*5).toFixed(2)}px)`:'';
     row.el.style.pointerEvents=v<.12?'none':'';
+    row.el.style.visibility=alone&&row.el===top&&v===0?'hidden':''; // not in the way of the keyboard either
   };
   const tick=now=>{
     const k=1-Math.exp(-Math.min(.05,(now-last)/1000)*7);last=now;let moving=false;
-    targets().forEach((to,i)=>{const row=rows[i],gap=to-row.shown;if(Math.abs(gap)<.003)row.shown=to;else{row.shown+=gap*k;moving=true;}apply(row);});
+    targets().forEach((to,i)=>{const row=rows[i],gap=to-row.shown;if(reduced||Math.abs(gap)<.003)row.shown=to;else{row.shown+=gap*k;moving=true;}apply(row);});
     frame=moving?requestAnimationFrame(tick):0;
   };
   const wake=()=>{if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}};
