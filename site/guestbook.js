@@ -5,7 +5,7 @@
 // The owner arranges them in a plain list instead of the wall: drag to reorder, reword, take off. On the site that asks
 // for the board's PIN (管理); in developer mode it is simply there, for the live notes or the local ones.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const API = '/api/board/notes', MAX = 300, NAME_KEY = 'gb-name', PAPERS = 4;
+const API = '/api/board/notes', MAX = 300, NAME_KEY = 'gb-name', PAPERS = 6;
 const two = n => String(n).padStart(2, '0');
 const day = d => `${d.getFullYear()}.${two(d.getMonth() + 1)}.${two(d.getDate())}`;
 const NOBODY = '路过的人';
@@ -105,6 +105,14 @@ export function mountGuestbook(main) {
 
   // ---- the wall: the page's order, each note under the shortest column ----
   const width = () => (mode ? 1 : Math.max(1, Math.min(3, Math.floor((wall.clientWidth + 20) / 270))));
+  // each leaf a shade its neighbours (the one above, those beside it) don't have; the same notes always get the same shades
+  function tint(el, columns) {
+    const at = columns.indexOf(el.parentElement), top = el.offsetTop, end = top + el.offsetHeight, near = Array(PAPERS).fill(0);
+    if (el.previousElementSibling) near[el.previousElementSibling.dataset.paper] += 9;
+    for (const c of [columns[at - 1], columns[at + 1]]) if (c) for (const o of c.children) if (o.offsetTop < end && o.offsetTop + o.offsetHeight > top) near[o.dataset.paper] += 1;
+    const order = near.map((_, k) => (Number(el.dataset.id) * 5 + k) % PAPERS);
+    el.dataset.paper = order.reduce((a, b) => (near[b] < near[a] ? b : a));
+  }
   function lay(fresh = 0) {
     cols = width();
     wall.innerHTML = '<div></div>'.repeat(cols);
@@ -112,6 +120,7 @@ export function mountGuestbook(main) {
     for (const n of notes) {
       const to = columns.reduce((a, b) => (b.offsetHeight < a.offsetHeight ? b : a));
       to.insertAdjacentHTML('beforeend', mode ? row(n) : slip(n));
+      tint(to.lastElementChild, columns);
       if (n.id === fresh) to.lastElementChild.classList.add('is-new');
     }
     empty.hidden = !!notes.length;
@@ -198,7 +207,7 @@ export function mountGuestbook(main) {
   wall.addEventListener('click', async event => {
     const button = event.target.closest('[data-act]'); if (!button || !mode) return;
     const el = button.closest('.gb-note'), id = Number(el.dataset.id), note = notes.find(n => n.id === id), act = button.dataset.act;
-    const again = html => { el.outerHTML = html; return wall.querySelector(`[data-id="${id}"]`); };
+    const again = html => { const { paper: shade } = el.dataset; el.outerHTML = html; const now = wall.querySelector(`[data-id="${id}"]`); now.dataset.paper = shade; return now; };
     if (act === 'up' || act === 'down') {
       await place(id, notes.indexOf(note) + (act === 'up' ? -1 : 1));
       wall.querySelector(`[data-id="${id}"] [data-act="${act}"]`)?.focus();
